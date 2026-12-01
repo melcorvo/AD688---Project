@@ -1,0 +1,13 @@
+---
+title: "Career Analytics 688"
+---
+
+## Project Overview
+
+This project explores career opportunities for Business Analysts in the Computer Systems Design and Related Services industry (NAICS 5415).
+
+Using job posting data, we aim to identify in-demand skills, qualifications, and experience requirements to help students better prepare for careers in this industry.
+
+## Project Objective
+
+Identify skill gaps and provide data-driven recommendations to improve career readiness.

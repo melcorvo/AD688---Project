@@ -1,0 +1,50 @@
+---
+title: "Introduction"
+---
+
+## Project Scope
+
+- Career Pathway: Business Analyst
+- Industry: Computer Systems Design and Related Services (NAICS 5415)
+- Analytical Focus: Skill and Career Readiness Pathways
+
+## Target User
+
+Students and recent graduates interested in pursuing a career as a Business Analyst in the IT services industry.
+
+## Research Question
+
+What skills, qualifications, and experience are most in demand for Business Analysts in this industry, and how can students improve their career readiness?
+
+## Industry Justification
+
+The IT services industry was selected because it relies on data-driven decision-making, technology, and business process improvement. Studying this industry can help identify the skills and qualifications needed to pursue a Business Analyst career.
+
+## Research Rationale
+
+Understanding the skills employers are looking for can help students better prepare for careers as Business Analysts. This project will use job posting data to identify market trends, evaluate skill gaps, and provide recommendations for career development.
+
+## Expected Data Fields
+
+- Job title
+- Industry classification
+- Required skills
+- Salary
+- Years of experience
+- Education requirements
+- Job location
+- Remote work status
+
+## Expected Findings
+
+We expect to identify the most in-demand skills, common qualifications, and experience requirements for Business Analysts. These findings will help identify skill gaps and areas where students can improve their career readiness.
+
+## Literature Review
+
+According to the U.S. Bureau of Labor Statistics [@bls2026], analytical, communication, and problem-solving skills are important for management analysts. These skills help analysts improve business operations and support decision-making.
+
+O*NET [@onet2026] identifies tools such as SQL, Excel, Python, and Power BI among the software skills requested by employers hiring computer systems analysts.
+
+The World Economic Forum [@wef2025] highlights analytical thinking as a key workforce skill and identifies AI and big data as areas of growing importance.
+
+These findings support our project by providing a foundation for identifying skill gaps and developing career readiness recommendations.
