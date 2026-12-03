@@ -1,0 +1,106 @@
+---
+title: "Skill Gap Analysis"
+---
+## Most In-Demand Skills
+
+```{python}
+import pandas as pd
+
+df = pd.read_csv("data/processed/business_analysis_jobs_clean.csv")
+
+skills = df["skills"].dropna().str.split("|").explode().str.strip()
+
+top_skills = skills.value_counts().head(10)
+
+print(top_skills)
+```
+
+```{python}
+import plotly.express as px
+
+fig = px.bar(
+    x=top_skills.sort_values().values,
+    y=top_skills.sort_values().index,
+    orientation="h",
+    title="Top 10 Most In-Demand Skills",
+    labels={"x": "Number of Mentions", "y": "Skill"},
+    template="plotly_white"
+)
+
+fig.show()
+```
+
+Based on the results, SQL is the most in-demand skill with 235 mentions, followed by Python and Business Requirements with 124 mentions each. Microsoft Excel, Tableau, and Power BI are also among the most requested skills. This shows that employers are looking for a combination of technical and business-related skills. These findings will help us identify which skills our team needs to improve to better prepare for a career in Business Analysis.
+
+## Team Skills Assessment
+```{python}
+import pandas as pd
+
+skills_data = {
+    "Name": ["Melany", "Ani"],
+    "SQL": [3, 3],
+    "Business Requirements": [3, 3],
+    "Python": [4, 3],
+    "Microsoft Excel": [5, 5],
+    "Tableau": [3, 4],
+    "Power BI": [3, 3],
+    "Business Analysis": [3, 3]
+}
+
+df_skills = pd.DataFrame(skills_data)
+df_skills.set_index("Name", inplace=True)
+df_skills
+```
+
+```{python}
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+plt.figure(figsize=(8, 6))
+sns.heatmap(df_skills, annot=True, cmap="coolwarm",
+            linewidths=0.5)
+plt.title("Team Skill Levels Heatmap")
+plt.show()
+```
+
+## Comparison with Industry Requirements
+
+```{python}
+from collections import Counter
+
+market_skills = [
+    "SQL",
+    "Business Requirements",
+    "Python",
+    "Microsoft Excel",
+    "Tableau",
+    "Power BI",
+    "Business Analysis"
+]
+
+job_skill_counts = Counter(skills)
+
+for skill in market_skills:
+    if skill not in df_skills.columns:
+        df_skills[skill] = 0
+
+comparison = df_skills.T
+
+comparison["Industry Mentions"] = [
+    job_skill_counts["SQL (Programming Language)"],
+    job_skill_counts["Business Requirements"],
+    job_skill_counts["Python (Programming Language)"],
+    job_skill_counts["Microsoft Excel"],
+    job_skill_counts["Tableau (Business Intelligence Software)"],
+    job_skill_counts["Power BI"],
+    job_skill_counts["Business Analysis"]
+]
+
+comparison
+```
+
+Based on the results, SQL should be our main priority since it is the most in-demand skill and we both rated ourselves a 3. Business Requirements is another area where we both could improve. Microsoft Excel is our strongest skill, with both members having a rating of 5. We also have opportunities to learn from each other, in Python and Tableau skills. Overall, improving SQL and Business Requirements would help our team better prepare for the industry.
+
+## Improvement Plan
+
+We should both focus on improving our SQL and Business Requirements skills, as they are highly requested by employers. I should also work on improving my Tableau skills, while Ani should focus on Python. We can use resources such as AWS Skill Builder, DataCamp, and Microsoft Learn to improve our technical skills. We can also work on projects, practice using AWS, and help each other in areas where we have more experience.
