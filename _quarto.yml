@@ -1,5 +1,7 @@
 project:
   type: website
+  resources:
+    - data/processed/business_analysis_jobs_clean.csv
 
 website:
   title: "Career Analytics 688"
@@ -9,7 +11,16 @@ website:
         text: Home
       - href: introduction.qmd
         text: Introduction
+      - href: data_preparation.qmd
+        text: Data Preparation
+      - href: market_baseline.qmd
+        text: Market Baseline
       - about.qmd
+
+# Pages read saved outputs (never the API). Freeze keeps rendered results in
+# _freeze/ so teammates can render the site without re-running Python cells.
+execute:
+  freeze: auto
 
 format:
   html:

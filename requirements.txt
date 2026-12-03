@@ -1,0 +1,27 @@
+# AD688 project — Python dependencies
+# Setup: python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+
+# Data retrieval and cleaning (Module 2)
+requests
+python-dotenv
+pandas
+numpy
+
+# Visualization (Plotly; kaleido exports static PNGs for the report and slides)
+plotly
+kaleido
+
+# Final analytics (Module 5)
+scikit-learn
+statsmodels
+
+# Quarto / notebooks
+jupyter
+ipykernel
+pyyaml
+
+# Markdown tables on the Quarto pages
+tabulate
+
+# Reading the course Parquet dataset (Jobs_2026)
+pyarrow

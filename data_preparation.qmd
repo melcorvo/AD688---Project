@@ -1,0 +1,162 @@
+---
+title: "Data Preparation"
+execute:
+  echo: false
+  warning: false
+---
+
+```{python}
+#| label: setup
+import json
+from pathlib import Path
+
+import pandas as pd
+from IPython.display import Markdown, display
+
+PROCESSED = Path("data/processed")
+prep_path = PROCESSED / "prep_log.json"
+prep = json.loads(prep_path.read_text()) if prep_path.exists() else None
+src = prep["source"] if prep else {}
+
+def md(text):
+    display(Markdown(text))
+
+if prep is None:
+    md("::: {.callout-warning}\nThe cleaned dataset has not been generated yet. "
+       "Run `python scripts/clean_jobs.py`.\n:::")
+```
+
+This page documents how the job-posting data behind the project were obtained, filtered and cleaned. Every number below is read from the pipeline's own log, so the page always matches the published dataset.
+
+## Data source
+
+```{python}
+#| label: source
+if src.get("type") == "jobs2026":
+    first_step = prep["funnel"][0]["rows"]
+    md(f"""
+The project was designed around the **MET Career Compass API** (METch), a teaching API maintained by Boston University Metropolitan College, and the retrieval script (`scripts/fetch_jobs.py`) is ready to use it. During data collection the API's data endpoints were unavailable because of a hosting (Azure) outage, so, on the instructor's advice, this analysis uses the **course copy of the same MET Career Compass data**: *{src['detail']}* - {first_step:,} US job postings from 2026, delivered as {src['files']} Parquet files with the same field names as the API's `job-facts` collection.
+
+The dataset carries the fields this project needs for skill-gap and career-readiness analysis: minimum education, minimum and maximum years of experience, NAICS 2022 industry codes, normalised salaries and extracted skills, software and certifications. Raw files are kept outside Git (`data/raw/`); only the cleaned, much smaller analysis file is published.
+""")
+elif src.get("type") == "api":
+    md(f"""
+Postings come from the **MET Career Compass API** (METch), a teaching API maintained by Boston University Metropolitan College, via its `job-facts` collection. The API key is stored in a private `.env` file excluded from Git; scripts never print it, and every request is logged without credentials in `data/processed/pull_log.csv`.
+""")
+```
+
+## Study scope and filters
+
+```{python}
+#| label: scope
+if prep:
+    s = prep["scope"]
+    years = f"{s['years'][0]}" if s["years"][0] == s["years"][1] else f"{s['years'][0]}-{s['years'][1]}"
+    rows = [("Career pathway", s["pathway"]), ("Industry", f"NAICS {s['naics']}"),
+            ("Country", s["country"]), ("Posting window", years), ("Data source", src.get("name", ""))]
+    if src.get("type") == "api":
+        rows += [("API collection", f"`{s['api_endpoint']}`"),
+                 ("Search phrases", ", ".join(f'"{q}"' for q in s["api_queries"]))]
+    md("| Parameter | Value |\n|---|---|\n" + "\n".join(f"| {a} | {b} |" for a, b in rows))
+```
+
+The career pathway is defined by job title. **Core** roles are those whose main task is business analysis; **adjacent** roles are analytics positions a business-analysis graduate can realistically move into, which lets the career evaluation compare attractive and attainable options.
+
+**Which titles count.** Employers use many names for the same work, so the title list was not chosen by intuition. A title is included when (1) an authoritative source names it: O\*NET's sample of reported job titles for the occupations in our literature review - Management Analysts, Computer Systems Analysts and Business Intelligence Analysts [@onetma2026; @onet2026; @onetbi2026] - or the IIBA's *BABOK Guide*, which lists other titles held by people who do business analysis, such as process analyst, requirements engineer, business systems analyst and data analyst [@iiba2015]; and (2) its postings in this industry actually describe analyst work. A posting is assigned to the first role whose title pattern it matches, so more specific titles (*business systems analyst*) are checked before broader ones (*systems analyst*).
+
+```{python}
+#| label: roles
+if prep:
+    roles = pd.DataFrame(prep["scope"]["roles"])
+    roles["Postings kept"] = roles["role"].map(prep["rows_by_role"]).fillna(0).astype(int)
+    roles = roles.rename(columns={"role": "Role", "group": "Group", "title_regex": "Title pattern",
+                                  "source": "Source of the title"})
+    roles["Title pattern"] = "`" + roles["Title pattern"] + "`"
+    md(roles[["Role", "Group", "Title pattern", "Source of the title", "Postings kept"]].to_markdown(index=False))
+```
+
+Candidate titles that a source names but whose postings here are a different job were reviewed and left out:
+
+```{python}
+#| label: excluded-titles
+if prep and prep["scope"].get("excluded_titles"):
+    ex = pd.DataFrame(prep["scope"]["excluded_titles"]).rename(columns={
+        "title": "Title", "named_by": "Named by", "postings": "Postings (NAICS 5415)", "reason": "Why excluded"})
+    md(ex.to_markdown(index=False))
+```
+
+**Why titles rather than SOC codes?** Each posting also carries a Standard Occupational Classification (SOC) code assigned automatically by the data provider, and selecting on it would be simpler. The codes are not reliable enough to define the sample:
+
+```{python}
+#| label: soc-check
+if prep and prep["decisions"].get("soc_check"):
+    sc = prep["decisions"]["soc_check"]
+    odd = ", ".join(f"*{k}* ({v})" for k, v in sc["soc_implausible"].items())
+    md(f"""{sc['soc_missing']:,} of our postings have no SOC code at all, and analyst postings are coded as {odd}. Used as a cross-check, however, the codes support the title rule: {sc['business_analyst_coded_management_analysts']:.0%} of the {sc['business_analyst_n']:,} *Business Analyst* postings are coded *Management Analysts*, the occupation the literature review draws on, and {sc['data_analyst_coded_data_scientists']:.0%} of *Data Analyst* postings fall under *Data Scientists*.""")
+```
+
+## From all postings to the analysis dataset
+
+```{python}
+#| label: funnel
+if prep:
+    funnel = pd.DataFrame(prep["funnel"])
+    funnel["Removed"] = (-funnel["rows"].diff()).fillna(0).astype(int)
+    funnel = funnel.rename(columns={"step": "Step", "rows": "Postings remaining"})
+    funnel["Postings remaining"] = funnel["Postings remaining"].map("{:,}".format)
+    funnel["Removed"] = funnel["Removed"].map(lambda v: f"{v:,}" if v else "")
+    md(funnel.to_markdown(index=False))
+```
+
+Title matching comes first because it is cheap and removes over 99% of postings; the remaining steps are applied only to candidate analyst postings.
+
+## Cleaning decisions
+
+```{python}
+#| label: decisions
+if prep:
+    d = prep["decisions"]
+    miss = d["missing_share_after_cleaning"]
+    by_src = d.get("salary_by_source", {})
+    naics_src = d.get("naics_source", {})
+    md(f"""
+- **Industry.** A posting is in scope when its own NAICS 2022 code (assigned by the data provider) is {prep['scope']['naics'].split()[0]}. Half of the candidate postings carry no 4-digit posting code; for those the employer's NAICS code is used instead ({naics_src.get('employer', 0):,} postings), since the two agree for 93% of postings where both exist. The posting's industry is kept even when the employer's own code differs - typically banks hiring IT analysts ({d.get('industry_posting_differs_from_employer', 0):,} postings, flagged in `employer_naics4`).
+- **Duplicates.** Postings the dataset itself flags as duplicates of another posting are removed, then re-posted ads with the same title, employer, city and posting day.
+- **Salary.** The provider's raw `SALARY` column mixes pay periods: for the postings in this study, {d.get('raw_salary_under_1000', 0):,} of its {d.get('raw_salary_values', 0):,} values are below \\$1,000, i.e. hourly rates sitting next to annual salaries. Averaging that column directly would badly understate pay, so it is never used as is. Instead, the dataset's annual normalisation is used where available ({by_src.get('dataset_normalised', 0):,} postings, including {d.get('salary_hourly_converted', 0):,} hourly rates converted at 2,080 hours per year). Where the pay period was not stated, the amount is used only if it already reads as an annual salary ({by_src.get('raw_assumed_annual', 0):,} postings). The analysis salary is the midpoint of the advertised range. Values outside \\$20,000-\\$500,000 are treated as errors and set to missing ({d['salary_implausible_set_missing']:,} postings); values beyond 1.5 x IQR within a role group are flagged, not removed ({d['salary_iqr_outliers_flagged_kept']:,} postings).
+- **Placeholder requirements.** When a posting states no experience or education requirement, the provider still fills in "0-1 years" and "High school diploma or equivalent"; its own status columns (`DIM_EXPERIENCE_STATUS`, `DIM_EDUCATION_STATUS`) mark these as *not stated*. Taken at face value they would suggest that most jobs are entry level and need no degree. These placeholders are therefore set to missing ({d.get('experience_placeholder_set_missing', 0):,} experience and {d.get('education_placeholder_set_missing', 0):,} education values).
+- **Experience.** Requirements above 25 years are treated as parsing errors ({d['min_years_experience_implausible_set_missing']:,} postings). The minimum is grouped into 0-1, 2-4, 5-7 and 8+ years.
+- **Education.** Provider labels are mapped to high school, certificate (postsecondary non-degree award), associate, bachelor's, master's, doctorate and *not stated*. The level is the *lowest* the employer accepts.
+- **Seniority.** A `seniority` column (Junior/Associate, Mid/unspecified, Senior/Lead) is derived from title keywords such as *senior*, *lead*, *principal* or *associate*, so salaries can be compared like for like across roles.
+- **Employers.** Careers-site domains and run-together names among the top employers are standardised ({d.get('company_names_standardised', 0):,} postings, e.g. *Careers.pnc.com* to *PNC*). Job boards and staffing firms that repost other employers' jobs (Jobs via Dice, Jobgether, TEKsystems) are marked as intermediaries ({d.get('postings_reflagged_as_intermediary', 0):,} postings).
+- **Missing values** are kept as an explicit *Not stated* category rather than dropped, so the share of postings that omit a requirement stays visible. After cleaning, {miss['salary']:.0%} of postings state no salary, {miss['experience']:.0%} no experience requirement, {miss['education']:.0%} no education requirement, {miss['remote_type']:.0%} no work arrangement and {miss['state']:.0%} no state.
+""")
+```
+
+## Data dictionary
+
+```{python}
+#| label: dictionary
+dict_path = PROCESSED / "data_dictionary.csv"
+if dict_path.exists():
+    dd = pd.read_csv(dict_path).fillna("")
+    dd["column"] = "`" + dd["column"] + "`"
+    dd["missing_pct"] = dd["missing_pct"].map(lambda v: f"{v:.1f}%" if v != "" else "")
+    dd = dd.rename(columns={"column": "Column", "type": "Type", "description": "Description",
+                            "source_field": "Source field", "missing_pct": "Missing", "example": "Example"})
+    md(dd.to_markdown(index=False))
+```
+
+## Reproducing the dataset
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+# Course dataset: unzip the shared Jobs_2026 folder into data/raw/Jobs_2026/
+python scripts/clean_jobs.py            # filter, clean, export CSV + data dictionary
+python scripts/make_figures.py          # market baseline charts
+# When the API is available instead:
+#   cp .env.example .env  (add your key)
+#   python scripts/fetch_jobs.py && python scripts/clean_jobs.py --source api
+```
+
+The study scope (roles, industry, years) is set in `scripts/config.py`. The cleaned dataset is published as [`data/processed/business_analysis_jobs_clean.csv`](data/processed/business_analysis_jobs_clean.csv).
