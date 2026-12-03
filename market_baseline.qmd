@@ -1,0 +1,234 @@
+---
+title: "Market Baseline"
+execute:
+  echo: false
+  warning: false
+---
+
+```{python}
+#| label: setup
+import json
+from pathlib import Path
+
+import pandas as pd
+import plotly.io as pio
+from IPython.display import Markdown, display
+
+FIGURES = Path("figures")
+summary_path = Path("data/processed/market_summary.json")
+data_path = Path("data/processed/business_analysis_jobs_clean.csv")
+s = json.loads(summary_path.read_text()) if summary_path.exists() else None
+df = pd.read_csv(data_path) if data_path.exists() else None
+
+def md(text):
+    display(Markdown(text))
+
+def show(name):
+    path = FIGURES / f"{name}.json"
+    if path.exists():
+        pio.read_json(path).show(config={"displayModeBar": False, "responsive": True})
+    else:
+        md(f"*Figure `{name}` not generated yet - run `python scripts/make_figures.py`.*")
+
+def usd(x):
+    return f"${x:,.0f}" if x is not None and pd.notna(x) else "n/a"
+
+def stated_share(col, value):
+    known = df[df[col] != "Not stated"]
+    return (known[col] == value).mean() if len(known) else float("nan")
+
+if s is None or df is None:
+    md("::: {.callout-warning}\nMarket figures have not been generated yet.\n:::")
+```
+
+This page describes the job market for the **Business Analysis** pathway in **Computer Systems Design and Related Services (NAICS 5415)**: how many postings there are, what they pay, where the jobs are, what employers ask for and who is hiring. It is the baseline against which the skill-gap analysis and career evaluation are read.
+
+```{python}
+#| label: headline
+if s:
+    md(f"""
+::: {{.grid}}
+::: {{.g-col-6 .g-col-md-3}}
+**{s['n_postings']:,}**<br>postings, {pd.Timestamp(s['date_min']):%b} to {pd.Timestamp(s['date_max']):%b %Y}
+:::
+::: {{.g-col-6 .g-col-md-3}}
+**{usd(s['median_salary'])}**<br>median advertised salary
+:::
+::: {{.g-col-6 .g-col-md-3}}
+**{s['share_salary_disclosed']:.0%}**<br>of postings state a salary
+:::
+::: {{.g-col-6 .g-col-md-3}}
+**{s['n_employers']:,}**<br>distinct employers
+:::
+:::
+""")
+```
+
+## Hiring volume over time
+
+```{python}
+#| label: fig-volume
+#| fig-cap: "Monthly postings for core business-analysis roles and adjacent analytics roles. Source: MET Career Compass course dataset (US Jobs_2026), cleaned postings."
+show("volume_by_month")
+```
+
+```{python}
+#| label: volume-text
+if s:
+    groups = df["role_group"].value_counts()
+    prep = json.loads(Path("data/processed/prep_log.json").read_text())
+    allm = pd.Series(prep["source"].get("all_postings_by_month", {}), dtype=float)
+    collection = ""
+    if len(allm):
+        top2 = (allm / allm.sum()).sort_values(ascending=False).head(2)
+        months = [pd.Timestamp(k[:7] + "-01").strftime("%B") for k in top2.index]
+        collection = (f" The course dataset itself is just as uneven: {months[0]} and {months[1]} "
+                      f"contribute {top2.iloc[0]:.0%} and {top2.iloc[1]:.0%} of all its postings.")
+    md(f"""
+Postings are concentrated in late spring and summer: {pd.Timestamp(s['busiest_month'] + '-01'):%B} alone holds {s['busiest_month_share']:.0%} of the sample.{collection} The monthly counts therefore reflect **when the data were collected**, not a hiring season or a market trend, and are not interpreted as demand growth or decline. Core and adjacent roles are almost equally represented ({groups.get('Core', 0):,} and {groups.get('Adjacent', 0):,} postings).
+""")
+```
+
+## Salary
+
+```{python}
+#| label: fig-salary
+#| fig-cap: "Advertised annual salary by role, for postings that state pay. Boxes show the middle 50% of salaries and the line the median; roles with fewer than 15 salaried postings are pooled. Source: MET Career Compass course dataset."
+show("salary_by_role")
+```
+
+```{python}
+#| label: salary-table
+if s:
+    t = pd.DataFrame({"Median salary": s["median_salary_by_role"],
+                      "Postings with salary": s["n_salary_by_role"],
+                      "All postings": s["n_by_role"]}).sort_values("Median salary", ascending=False)
+    t["Median salary"] = t["Median salary"].map(usd)
+    for col in ("Postings with salary", "All postings"):
+        t[col] = t[col].map(lambda v: f"{int(v):,}" if pd.notna(v) else "0")
+    md(t.rename_axis("Role").to_markdown())
+```
+
+```{python}
+#| label: salary-text
+if s:
+    paid = df[df["salary_disclosed"]]
+    q1, q3 = paid["salary_annual"].quantile([0.25, 0.75]).round(-2)
+    core = paid[paid["role_group"] == "Core"].groupby("role")["salary_annual"].median().sort_values()
+    senior_share = paid.groupby("role")["seniority"].apply(lambda x: x.eq("Senior/Lead").mean())
+    md(f"""
+The median advertised salary is **{usd(s['median_salary'])}**, and the middle half of postings pays between {usd(q1)} and {usd(q3)}. Within the core pathway, **{core.index[-1]}** postings pay a median of {usd(core.iloc[-1])}, against {usd(core.iloc[0])} for **{core.index[0]}** roles. Part of that gap is a seniority effect: {senior_share.get(core.index[-1], 0):.0%} of salaried {core.index[-1]} postings carry a senior or lead title, against {senior_share.get(core.index[0], 0):.0%} for {core.index[0]}. The comparison below holds seniority constant.
+
+Only {s['share_salary_disclosed']:.0%} of postings state pay, so these figures rest on {s['n_with_salary']:,} postings and should be read as indicative; medians for roles with few salaried postings are especially uncertain.
+""")
+```
+
+```{python}
+#| label: disclosure-text
+if s and s.get("salary_disclosure_by_state"):
+    disc = pd.DataFrame(s["salary_disclosure_by_state"]).T
+    lo, hi = disc.index[0], disc.index[-1]
+    md(f"""
+**Who publishes pay matters.** The share of postings that state a salary differs widely by state - from {disc.loc[lo, 'disclosed']:.0%} in {lo} to {disc.loc[hi, 'disclosed']:.0%} in {hi} (states with at least 15 postings) - and so do salary levels. Pooled medians therefore lean toward states where employers publish pay, and part of any difference between roles may reflect *where* those roles are advertised. A role-by-state comparison would need far more salaried postings than this sample has, so this is recorded as a limitation.
+""")
+    t = disc.sort_values("postings", ascending=False)
+    t = t.assign(**{"Postings": t["postings"].astype(int).map("{:,}".format),
+                    "Share stating pay": t["disclosed"].map("{:.0%}".format),
+                    "Median salary (where stated)": t["median_salary"].map(usd)})
+    md(t[["Postings", "Share stating pay", "Median salary (where stated)"]].rename_axis("State").to_markdown())
+```
+
+```{python}
+#| label: fig-seniority
+#| fig-cap: "Median advertised salary by seniority level inferred from the job title, for core and adjacent roles. n = postings stating pay. Source: MET Career Compass course dataset."
+show("salary_by_seniority")
+```
+
+```{python}
+#| label: seniority-text
+if s:
+    m = paid.pivot_table(index="role", columns="seniority", values="salary_annual", aggfunc="median")
+    lvl = paid.groupby(["role_group", "seniority"])["salary_annual"].median().round(-2)
+    def gap(level):
+        a, b = m.get(level, {}).get(core.index[-1]), m.get(level, {}).get(core.index[0])
+        return (a / b - 1) if pd.notna(a) and pd.notna(b) and b else float("nan")
+    md(f"""
+**Seniority, more than role, drives pay.** For core roles the median rises from {usd(lvl.get(('Core', 'Junior/Associate')))} for junior or associate titles to {usd(lvl.get(('Core', 'Mid/unspecified')))} at mid level and {usd(lvl.get(('Core', 'Senior/Lead')))} for senior or lead titles. At the same level, {core.index[-1]} roles still pay about {gap('Mid/unspecified'):.0%} more than {core.index[0]} roles at mid level and {gap('Senior/Lead'):.0%} more at senior level: a real but modest premium for systems-oriented work, much smaller than the raw gap suggests. Adjacent data and analytics roles pay more than core roles at every level, most clearly at senior level, which makes them a realistic stretch target. Junior medians rest on very few postings.
+""")
+```
+
+## Where the jobs are
+
+```{python}
+#| label: fig-states
+#| fig-cap: "Top 10 states by number of postings. Source: MET Career Compass course dataset."
+show("top_states")
+```
+
+```{python}
+#| label: states-text
+if s:
+    st = df.loc[df["state_name"] != "Not stated", "state_name"].value_counts()
+    md(f"""
+Postings span {st.size} states, but they cluster: the top five ({', '.join(st.index[:5])}) account for {st.head(5).sum() / st.sum():.0%} of postings with a known location. **{st.index[0]}** leads, which fits the concentration of IT-services and government-contracting employers around Washington, D.C. (several appear among the top employers below).
+""")
+```
+
+## Experience and education
+
+```{python}
+#| label: fig-experience
+#| fig-cap: "Minimum years of experience requested, among postings that state a requirement. Source: MET Career Compass course dataset."
+show("experience")
+```
+
+```{python}
+#| label: fig-education
+#| fig-cap: "Lowest education level the posting accepts, among postings that state one. Source: MET Career Compass course dataset."
+show("education")
+```
+
+```{python}
+#| label: requirements-text
+if s:
+    exp = df[df["experience_band"] != "Not stated"]["experience_band"]
+    edu = df[df["min_education"] != "Not stated"]["min_education"]
+    md(f"""
+Most postings do **not** state their requirements: only {s['share_experience_stated']:.0%} give a minimum experience and {s['share_education_stated']:.0%} a minimum education level, so the shares below describe that subset. Among them, the typical ask is **2-4 years of experience** ({exp.eq('2-4 years').mean():.0%}); {exp.eq('0-1 years').mean():.0%} accept 0-1 year and {exp.isin(['5-7 years', '8+ years']).mean():.0%} want five years or more. A **bachelor's degree** is the most common minimum ({edu.eq("Bachelor's").mean():.0%}), followed by an associate degree ({edu.eq('Associate').mean():.0%}); a master's is rarely required ({edu.eq("Master's").mean():.0%}).
+
+For a recent graduate this means a bachelor's degree meets the formal bar in most postings that set one, but **experience is the main hurdle**: entry-level openings are a small minority, so internships, co-ops and project work that can be counted as experience matter.
+""")
+```
+
+## Remote, hybrid or onsite
+
+```{python}
+#| label: fig-remote
+#| fig-cap: "Share of postings by work arrangement, among postings that state one. Source: MET Career Compass course dataset."
+show("remote")
+```
+
+```{python}
+#| label: remote-text
+if s:
+    md(f"""
+Half of the postings do not state a work arrangement. Of those that do, **hybrid** work dominates ({stated_share('remote_type', 'Hybrid'):.0%}), followed by fully remote ({stated_share('remote_type', 'Remote'):.0%}) and fully onsite ({stated_share('remote_type', 'Onsite'):.0%}) roles: most employers expect at least some time in the office, so location still matters for job seekers.
+""")
+```
+
+## Who is hiring
+
+```{python}
+#| label: fig-employers
+#| fig-cap: "Top 15 employers by number of postings; orange bars are staffing agencies or job boards that repost other employers' jobs. Source: MET Career Compass course dataset."
+show("top_employers")
+```
+
+```{python}
+#| label: employers-text
+if s:
+    top15 = df["company_name"].value_counts().head(15).sum() / len(df)
+    md(f"""
+Hiring is fragmented: {s['n_employers']:,} employers posted these jobs and the 15 most active account for only {top15:.0%} of postings. The leaders mix IT consulting and government contractors (CapTech Consulting, CACI, Booz Allen Hamilton, Anduril), the technology arms of banks (Capital One, PNC) and large tech firms (Amazon, Microsoft). Staffing agencies and job boards carry at least {s['share_staffing']:.0%} of postings (the source leaves the agency flag empty for many employers); Jobs via Dice is the single largest source, so aggregators are useful for finding openings, while the largest direct employer is {s['top_direct_employer']}.
+""")
+```

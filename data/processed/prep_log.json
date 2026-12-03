@@ -1,0 +1,207 @@
+{
+  "generated_at_utc": "2026-12-03T04:19:30+00:00",
+  "source": {
+    "type": "jobs2026",
+    "name": "MET Career Compass course dataset",
+    "detail": "US-only Jobs_2026 \u2014 enriched V3",
+    "files": 20,
+    "all_postings_by_month": {
+      "2026-01": 2187,
+      "2026-02": 2941,
+      "2026-03": 5256,
+      "2026-04": 9600,
+      "2026-05": 29794,
+      "2026-06": 230366,
+      "2026-07": 66492,
+      "2026-08": 129591,
+      "2026-09": 324234,
+      "2026-10": 14725,
+      "2026-11": 4,
+      "2026-12": 3
+    }
+  },
+  "scope": {
+    "pathway": "Business Analysis",
+    "roles": [
+      {
+        "role": "Business Systems Analyst",
+        "group": "Core",
+        "title_regex": "\\bbusiness\\s+systems?\\s+analyst",
+        "source": "O*NET 15-1211.00 sample title; IIBA BABOK v3"
+      },
+      {
+        "role": "Business Analyst",
+        "group": "Core",
+        "title_regex": "\\bbusiness\\s+analyst",
+        "source": "O*NET 13-1111.00 sample title; IIBA BABOK v3"
+      },
+      {
+        "role": "Process & Requirements Analyst",
+        "group": "Core",
+        "title_regex": "\\b(business\\s+process|process|requirements?)\\s+analyst",
+        "source": "IIBA BABOK v3 (process analyst, requirements engineer)"
+      },
+      {
+        "role": "Business Intelligence Analyst",
+        "group": "Adjacent",
+        "title_regex": "\\b(business\\s+intelligence|bi)\\s+analyst",
+        "source": "O*NET 15-2051.01 (related occupation of Management Analysts)"
+      },
+      {
+        "role": "Data Analyst",
+        "group": "Adjacent",
+        "title_regex": "\\bdata\\s+analyst",
+        "source": "IIBA BABOK v3"
+      },
+      {
+        "role": "Product Analyst",
+        "group": "Adjacent",
+        "title_regex": "\\bproduct\\s+analyst",
+        "source": "Frequent analyst title in the data; analyst-level role in BABOK's product owner/manager function"
+      },
+      {
+        "role": "Systems Analyst",
+        "group": "Adjacent",
+        "title_regex": "\\b(systems?|it|information\\s+technology)\\s+analyst",
+        "source": "O*NET 15-1211.00 sample titles (Systems, Computer Systems, Information Systems, IT Analyst)"
+      }
+    ],
+    "excluded_titles": [
+      {
+        "title": "Functional Analyst",
+        "named_by": "-",
+        "postings": 7,
+        "reason": "Not named by O*NET or BABOK; ERP-specific configuration roles (SAP, Workday)"
+      },
+      {
+        "title": "Applications Analyst",
+        "named_by": "O*NET 15-1211.00",
+        "postings": 30,
+        "reason": "Postings in this industry are clinical application support (e.g. Epic) and DevOps"
+      },
+      {
+        "title": "Programmer Analyst",
+        "named_by": "O*NET 15-1211.00",
+        "postings": 17,
+        "reason": "Postings are software development roles"
+      },
+      {
+        "title": "Management / Program Analyst",
+        "named_by": "O*NET 13-1111.00",
+        "postings": 48,
+        "reason": "Postings describe configuration, case or government program administration"
+      },
+      {
+        "title": "Requirements Engineer",
+        "named_by": "IIBA BABOK v3",
+        "postings": 3,
+        "reason": "All postings are automotive diagnostics (OBD) engineering"
+      },
+      {
+        "title": "Service / help desk process analyst",
+        "named_by": "-",
+        "postings": 1,
+        "reason": "IT support role; excluded by EXCLUDE_TITLE_REGEX"
+      }
+    ],
+    "country": "US",
+    "naics": "5415 Computer Systems Design and Related Services",
+    "years": [
+      2026,
+      2026
+    ],
+    "api_endpoint": "job-facts",
+    "api_queries": [
+      "business analyst",
+      "business systems analyst",
+      "business process analyst",
+      "requirements analyst",
+      "business intelligence analyst",
+      "data analyst",
+      "product analyst",
+      "systems analyst",
+      "it analyst"
+    ]
+  },
+  "funnel": [
+    {
+      "step": "All postings in the course dataset (US, 2026)",
+      "rows": 815193
+    },
+    {
+      "step": "Title matches a Business Analysis role",
+      "rows": 6114
+    },
+    {
+      "step": "Industry NAICS 5415 (posting code, else employer code)",
+      "rows": 925
+    },
+    {
+      "step": "Not flagged as a duplicate by the dataset",
+      "rows": 603
+    },
+    {
+      "step": "Unique posting ids",
+      "rows": 603
+    },
+    {
+      "step": "Posted in 2026",
+      "rows": 603
+    },
+    {
+      "step": "Near-duplicates removed (same title, employer, city and day)",
+      "rows": 596
+    }
+  ],
+  "decisions": {
+    "salary_implausible_set_missing": 5,
+    "salary_by_source": {
+      "dataset_normalised": 123,
+      "raw_assumed_annual": 107
+    },
+    "salary_hourly_converted": 24,
+    "raw_salary_values": 239,
+    "raw_salary_under_1000": 28,
+    "salary_iqr_outliers_flagged_kept": 0,
+    "experience_placeholder_set_missing": 145,
+    "education_placeholder_set_missing": 156,
+    "min_years_experience_implausible_set_missing": 2,
+    "max_years_experience_implausible_set_missing": 0,
+    "experience_min_max_swapped": 0,
+    "company_names_standardised": 55,
+    "postings_reflagged_as_intermediary": 30,
+    "industry_posting_differs_from_employer": 54,
+    "naics_source": {
+      "posting": 493,
+      "employer": 103
+    },
+    "soc_check": {
+      "business_analyst_coded_management_analysts": 0.838,
+      "business_analyst_n": 185,
+      "data_analyst_coded_data_scientists": 0.455,
+      "soc_missing": 102,
+      "soc_implausible": {
+        "Actors": 35,
+        "Models": 12
+      }
+    },
+    "missing_share_after_cleaning": {
+      "salary": 0.614,
+      "experience": 0.68,
+      "education": 0.668,
+      "remote_type": 0.498,
+      "state": 0.097,
+      "skills": 0.082
+    }
+  },
+  "final_rows": 596,
+  "rows_by_role": {
+    "Business Analyst": 185,
+    "Data Analyst": 156,
+    "Systems Analyst": 109,
+    "Business Systems Analyst": 97,
+    "Process & Requirements Analyst": 19,
+    "Product Analyst": 16,
+    "Business Intelligence Analyst": 14
+  }
+}

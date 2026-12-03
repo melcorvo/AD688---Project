@@ -1,0 +1,44 @@
+column,type,description,source_field,missing_pct,example
+job_id,integer,Stable posting identifier,ID / job_id,0.0,220332
+posted_date,text,Date the posting was first seen (UTC),POSTED,0.0,2026-01-06
+posted_month,text,"Posting month, YYYY-MM",derived from posted_date,0.0,2026-01
+days_open,number,"Days between posting and expiry, when the expiry date is known",EXPIRED - POSTED,94.3,183.0
+title_raw,text,Job title as written by the employer,TITLE_RAW,0.0,Senior Computer Systems Analyst
+title_clean,text,Standardised title from the data provider,TITLE_CLEAN,0.0,Senior Computer Systems Analyst
+role,text,Business Analysis role assigned by title pattern (see scripts/config.py),derived from title,0.0,Systems Analyst
+role_group,text,Core business-analysis role or adjacent analytics role,derived from role,0.0,Adjacent
+seniority,text,"Junior/Associate, Mid/unspecified or Senior/Lead, from title keywords",derived from title,0.0,Senior/Lead
+company_name,text,Employer name,COMPANY_NAME,0.0,Saalex
+is_staffing_agency,boolean,True when the posting comes from a staffing or recruiting agency,COMPANY_IS_STAFFING / EMPLOYER_IS_STAFFING,72.7,False
+city,text,City of the job,GEOGRAPHY (parsed worksite) / CITY_NAMES,11.9,Saint Inigoes
+state_code,text,US state abbreviation,GEOGRAPHY state_code,9.9,MD
+state_name,text,US state name,GEOGRAPHY state,9.7,Maryland
+msa_name,text,Metropolitan Statistical Area,GEOGRAPHY msa / MSA_NAMES,20.1,"San Francisco-Oakland-Fremont, CA MSA"
+remote_type,text,"Remote, Hybrid, Onsite or Not stated",REMOTE_TYPES,49.8,Hybrid
+employment_type,text,"Full-time, Part-time, Contract, Internship or Not stated",JOB_TYPES,19.6,Full-time
+is_internship,boolean,True for internship postings,JOB_TYPES,0.0,False
+salary_min,number,"Lower bound of advertised pay, annual USD",NORMALIZED_SALARY_FROM / SALARY_FROM,61.4,89000.0
+salary_max,number,"Upper bound of advertised pay, annual USD",NORMALIZED_SALARY_TO / SALARY_TO,61.4,172000.0
+salary_annual,number,"Annual salary used in analysis: midpoint of the range, else the single value",derived,61.4,130500.0
+salary_source,text,"dataset_normalised, raw_assumed_annual (pay period unknown, value already annual) or api_annualised",derived,61.4,raw_assumed_annual
+salary_period_original,text,"Pay period the employer used (hour, day, week, month, year)",ORIGINAL_PAY_PERIOD,79.0,year
+salary_disclosed,boolean,True when the posting states a plausible annual salary,derived,0.0,True
+salary_outlier,boolean,"True when salary is outside 1.5 x IQR within its role group (kept, flagged)",derived,0.0,False
+min_years_experience,number,Minimum years of experience requested,MIN_YEARS_EXPERIENCE / REQUIRED_EXPERIENCE_MIN_YEARS,68.0,7.0
+max_years_experience,number,Maximum years of experience requested,MAX_YEARS_EXPERIENCE / REQUIRED_EXPERIENCE_MAX_YEARS,89.3,1.0
+experience_band,text,"Minimum experience grouped: 0-1, 2-4, 5-7, 8+ years or Not stated",derived,68.0,5-7 years
+min_education,text,Lowest education level requested (Not stated when the provider marks it not_stated),"MIN_EDULEVELS_NAME / REQUIRED_EDUCATION_MIN, DIM_EDUCATION_STATUS",66.8,Bachelor's
+naics4,text,NAICS 2022 4-digit industry code,CLASSIFICATIONS (NAICS_2022_4) / V3_EMPLOYER_NAICS_CODE,0.0,5415
+naics4_name,text,NAICS 2022 4-digit industry name,CLASSIFICATIONS,0.0,Computer Systems Design and Related Services
+naics6,text,NAICS 2022 6-digit industry code,CLASSIFICATIONS (NAICS_2022_6) / V3_EMPLOYER_NAICS_CODE,78.2,541512
+naics6_name,text,NAICS 2022 6-digit industry name,CLASSIFICATIONS / V3_EMPLOYER_NAICS_NAME,78.2,Computer Systems Design Services
+naics_source,text,posting = industry code of the posting; employer = employer's code used because the posting had none,derived,0.0,posting
+employer_naics4,text,"Employer's own 4-digit NAICS, when known (may differ from the posting's industry)",V3_EMPLOYER_NAICS_CODE,69.1,5415
+soc_code,text,Standard Occupational Classification code,V3_SOURCE_SOC_CODE,17.1,15-1212
+soc_name,text,SOC occupation name,V3_SOURCE_SOC_NAME,17.1,Information Security Analysts
+occupation_name,text,Occupation label from the data provider's taxonomy,METEOR_V6_OCCUPATION_NAME,18.3,Information Security Analysts
+skills,text,"All extracted skills, separated by ' | '",SKILLS_NAME,8.2,Software Engineering | Research And Development | Compute...
+specialized_skills,text,"Specialised (technical) skills, ' | ' separated",SPECIALIZED_SKILLS_NAME,8.4,Software Engineering | Research And Development | Compute...
+software_skills,text,"Software and tools, ' | ' separated",SOFTWARE_SKILLS_NAME,28.2,Software Engineering
+certifications,text,"Certifications mentioned, ' | ' separated",CERTIFICATIONS_NAME,85.1,Certified Ethical Hacker | Top Secret Clearance | Securit...
+n_skills,integer,Number of extracted skills,derived,0.0,10

@@ -1,0 +1,107 @@
+{
+  "n_postings": 596,
+  "date_min": "2026-01-06",
+  "date_max": "2026-10-01",
+  "n_employers": 382,
+  "share_salary_disclosed": 0.386,
+  "median_salary": 115500.0,
+  "median_salary_by_role": {
+    "Business Analyst": 102500.0,
+    "Business Intelligence Analyst": 127000.0,
+    "Business Systems Analyst": 132500.0,
+    "Data Analyst": 122500.0,
+    "Process & Requirements Analyst": 125000.0,
+    "Product Analyst": 126100.0,
+    "Systems Analyst": 109400.0
+  },
+  "n_by_role": {
+    "Business Analyst": 185,
+    "Data Analyst": 156,
+    "Systems Analyst": 109,
+    "Business Systems Analyst": 97,
+    "Process & Requirements Analyst": 19,
+    "Product Analyst": 16,
+    "Business Intelligence Analyst": 14
+  },
+  "top_state": "Virginia",
+  "share_remote": 0.143,
+  "share_hybrid": 0.247,
+  "share_onsite": 0.112,
+  "share_bachelor_or_less": 0.312,
+  "share_education_stated": 0.332,
+  "share_experience_stated": 0.32,
+  "share_remote_stated": 0.502,
+  "n_with_salary": 230,
+  "busiest_month": "2026-06",
+  "busiest_month_share": 0.475,
+  "share_0_4_years": 0.183,
+  "share_staffing": 0.057,
+  "n_salary_by_role": {
+    "Business Analyst": 78,
+    "Data Analyst": 69,
+    "Systems Analyst": 34,
+    "Business Systems Analyst": 30,
+    "Process & Requirements Analyst": 7,
+    "Business Intelligence Analyst": 6,
+    "Product Analyst": 6
+  },
+  "salary_disclosure_by_state": {
+    "Pennsylvania": {
+      "postings": 33,
+      "disclosed": 0.182,
+      "median_salary": 86100.0
+    },
+    "Texas": {
+      "postings": 47,
+      "disclosed": 0.277,
+      "median_salary": 140000.0
+    },
+    "Georgia": {
+      "postings": 21,
+      "disclosed": 0.286,
+      "median_salary": 110000.0
+    },
+    "North Carolina": {
+      "postings": 17,
+      "disclosed": 0.294,
+      "median_salary": 130000.0
+    },
+    "Ohio": {
+      "postings": 21,
+      "disclosed": 0.333,
+      "median_salary": 93600.0
+    },
+    "Illinois": {
+      "postings": 25,
+      "disclosed": 0.36,
+      "median_salary": 102100.0
+    },
+    "Florida": {
+      "postings": 24,
+      "disclosed": 0.375,
+      "median_salary": 90000.0
+    },
+    "District of Columbia": {
+      "postings": 21,
+      "disclosed": 0.381,
+      "median_salary": 115500.0
+    },
+    "California": {
+      "postings": 55,
+      "disclosed": 0.382,
+      "median_salary": 150000.0
+    },
+    "Virginia": {
+      "postings": 71,
+      "disclosed": 0.423,
+      "median_salary": 104800.0
+    },
+    "New York": {
+      "postings": 55,
+      "disclosed": 0.509,
+      "median_salary": 135500.0
+    }
+  },
+  "top_employer": "Jobs via Dice",
+  "top_direct_employer": "Capital One"
+}

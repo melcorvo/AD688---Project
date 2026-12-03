@@ -221,3 +221,6 @@ __marimo__/
 
 /.quarto/
 **/*.quarto_ipynb
+
+# AD688 project: raw API pulls stay local (large, may contain full job text)
+/data/raw/
