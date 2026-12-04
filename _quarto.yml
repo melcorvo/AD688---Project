@@ -15,6 +15,10 @@ website:
         text: Data Preparation
       - href: market_baseline.qmd
         text: Market Baseline
+      - href: skill_gap_analysis.qmd
+        text: Skill Gap Analysis
+      - href: career_evaluation.qmd
+        text: Career Evaluation
       - about.qmd
 
 # Pages read saved outputs (never the API). Freeze keeps rendered results in

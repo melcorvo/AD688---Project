@@ -1,0 +1,41 @@
+---
+title: "Career Evaluation"
+jupyter: ad688-project
+---
+
+## Career Evaluation Criteria
+
+We consider an attractive role to be one that offers good salary opportunities and strong market demand. An attainable role is one that matches our current skills and experience. These factors can help us identify which career opportunities are more suitable for us.
+
+## Career Benchmarks
+
+The [Market Baseline](market_baseline.qmd) provides a comparison of job demand, salaries, and experience requirements. We will use these findings to evaluate which career opportunities are more attractive and attainable.
+
+## Career Evaluation Scorecard
+
+```{python}
+import pandas as pd
+
+df = pd.read_csv("data/processed/business_analysis_jobs_clean.csv")
+
+scorecard = df.groupby("role").agg(
+    Demand=("role", "count"),
+    Salary=("salary_annual", "median"),
+    Experience=("min_years_experience", "median")
+)
+
+scorecard["Attractiveness"] = (
+    scorecard["Demand"].rank(pct=True) +
+    scorecard["Salary"].rank(pct=True)
+) / 2 * 100
+
+scorecard["Experience_Score"] = (
+    scorecard["Experience"].rank(ascending=False, pct=True) * 100
+)
+
+scorecard.round(2)
+```
+
+## Career Recommendations
+
+Based on our results, Business Systems Analyst is the most attractive role because of its salary and market demand. Business Analyst and Data Analyst appear more attainable based on their lower experience requirements. However, students should also consider how their skills match each role. We recommend focusing on improving SQL and Business Requirements skills since they are highly requested by employers.

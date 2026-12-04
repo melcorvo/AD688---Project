@@ -1,5 +1,6 @@
 ---
 title: "Skill Gap Analysis"
+jupyter: ad688-project
 ---
 ## Most In-Demand Skills
 
@@ -27,6 +28,7 @@ fig = px.bar(
     template="plotly_white"
 )
 
+fig.write_html("figures/top_skills.html")
 fig.show()
 ```
 
@@ -60,6 +62,7 @@ plt.figure(figsize=(8, 6))
 sns.heatmap(df_skills, annot=True, cmap="coolwarm",
             linewidths=0.5)
 plt.title("Team Skill Levels Heatmap")
+plt.savefig("figures/team_skills_heatmap.png", bbox_inches="tight")
 plt.show()
 ```
 
