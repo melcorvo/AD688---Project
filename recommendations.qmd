@@ -1,0 +1,111 @@
+---
+title: "Recommendations and Limitations"
+execute:
+  echo: false
+  warning: false
+---
+
+```{python}
+#| label: setup
+import json
+from pathlib import Path
+
+import pandas as pd
+from IPython.display import Markdown, display
+
+P = Path("data/processed")
+s = json.loads((P / "market_summary.json").read_text())
+res = json.loads((P / "model_results.json").read_text())
+prep = json.loads((P / "prep_log.json").read_text())
+coefs = pd.read_csv(P / "model_coefficients.csv").set_index(["factor", "level"])
+gap = pd.read_csv(P / "skill_gap.csv").set_index("skill")
+sc = json.loads((P / "career_scorecard.json").read_text())
+sc_lead = {k: pd.Series(v).idxmax() for k, v in sc["totals"].items()}
+sc_pf = {k: sc["bootstrap"][k][sc_lead[k]]["p_first"] for k in sc_lead}
+sc_last = pd.Series(sc["totals"]["Melany"]).idxmin()
+df = pd.read_csv(P / "business_analysis_jobs_clean.csv")
+
+def md(text):
+    display(Markdown(text))
+
+def pct(factor, level):
+    return f"{coefs.loc[(factor, level), 'pct_effect']:+.0%}"
+
+def usd(x):
+    return f"${round(x, -2):,.0f}"
+
+def size(factor, level):
+    """Unsigned effect for phrases like '14% more' / '12% less'."""
+    return f"{abs(coefs.loc[(factor, level), 'pct_effect']):.0%}"
+
+exp = df.loc[df["experience_band"] != "Not stated", "experience_band"]
+edu = df.loc[df["min_education"] != "Not stated", "min_education"]
+work = df.loc[df["remote_type"] != "Not stated", "remote_type"]
+scen = {x["profile"]: x["salary"] for x in res["scenarios"]}
+```
+
+This page brings together the three parts of the project - the [market baseline](market_baseline.qmd), the [skill-gap analysis](skill_gap_analysis.qmd) and [career evaluation](career_evaluation.qmd), and the [salary model](final_analytics.qmd) - into practical advice for our target user: a student or recent graduate aiming for a Business Analysis career in computer systems design and IT services (NAICS 5415).
+
+## Recommendations for job seekers
+
+```{python}
+#| label: recommendations
+top_gap = gap.index[0]
+md(f"""
+**1. Build experience you can put on a CV - it is the biggest lever.** Seniority is the strongest pay factor in the model: senior or lead titles advertise {size('Seniority', 'Senior/Lead')} more than mid-level ones, junior titles {size('Seniority', 'Junior/Associate')} less. Entry-level openings are scarce: among postings that state a requirement, only {exp.eq('0-1 years').mean():.0%} accept 0-1 year of experience, and the typical ask is 2-4 years ({exp.eq('2-4 years').mean():.0%}). Internships, co-ops, capstone or volunteer projects with real stakeholders, and titles such as *Associate* or *Junior Business Analyst* are the realistic way in.
+
+**2. Treat SQL as the entry ticket.** SQL is the most requested skill, mentioned in {gap.loc['SQL', 'Demand (share of postings)']:.0%} of postings, and it is our team's top skill gap (both rated {gap.loc['SQL', 'Melany']:.0f}/5). The model finds no pay premium for it ({pct('Skill mentioned', 'SQL')}), which means it is expected rather than rewarded: without it a candidate is filtered out of a large share of openings.
+
+**3. Add Python and Tableau to stand out.** Postings that mention Python advertise {size('Skill mentioned', 'Python')} more and those mentioning Tableau {size('Skill mentioned', 'Tableau')} more, other factors held constant; the two often appear together, and jointly they are a robust signal (about {res['robustness']['joint_python_tableau']['combined_pct']:.0%} more when both are mentioned). For a mid-level Business Analyst, the model puts SQL alone at about {usd(scen['Mid-level Business Analyst, SQL'])} and SQL with Python and Tableau at about {usd(scen['Mid-level Business Analyst, SQL + Python + Tableau'])}. Python is also one of Ani's high-demand gaps ({gap.loc['Python', 'Ani']:.0f}/5), and Melany rated herself {gap.loc['Tableau', 'Melany']:.0f}/5 in Tableau.
+
+**4. Keep Business Requirements at the core.** Requirements gathering appears in {gap.loc['Business Requirements', 'Demand (share of postings)']:.0%} of postings and is our second-largest gap. It carries no measurable pay premium, but it defines the Business Analyst role; the IIBA's entry-level certificate (ECBA) is a structured way to show it.
+
+**5. Do not lead with Excel.** Excel is our strongest skill (both 5/5) and appears in {gap.loc['Microsoft Excel', 'Demand (share of postings)']:.0%} of postings, but Excel-centred postings advertise {size('Skill mentioned', 'Microsoft Excel')} less, typically more operational roles. Present Excel as a given and lead with analysis tools.
+
+**6. Aim for Data Analyst, enter where access is easiest, and search the whole role family.** In the multi-criteria [career scorecard](career_evaluation.qmd), **{sc_lead['Melany']}** ranks first for both of us (first in {sc_pf['Melany']:.0%} and {sc_pf['Ani']:.0%} of bootstrap resamples, and under almost every alternative weighting), thanks to the strongest growth outlook and the most postings open to candidates with up to four years of experience. Business Analyst offers the best access (most openings, most junior-friendly titles) and is the realistic entry point; {sc_last} ranks last for graduates because most of its postings are senior. Once seniority and skills are accounted for, the role title makes little difference to pay, and titles other than Business Analyst make up {1 - df['role'].eq('Business Analyst').mean():.0%} of postings, so searching across the family multiplies the openings without a clear pay penalty.
+
+**7. Know where and how the jobs are.** {s['top_state']} has the most postings, driven by IT-services and government-contracting employers around Washington, D.C.; the Northeast advertises about {size('Region', 'Northeast')} more than the South. Hybrid work is the norm ({work.eq('Hybrid').mean():.0%} of postings that state an arrangement), so location still matters. Job boards and staffing agencies list many openings, but the largest direct employers - such as {s['top_direct_employer']} - are worth targeting directly.
+
+**8. Meet the formal bar, then prove it.** A bachelor's degree is the most common minimum ({edu.eq("Bachelor's").mean():.0%} of postings that state a level) and a master's is rarely required ({edu.eq("Master's").mean():.0%}), so further degrees matter less than demonstrable skills and experience.
+""")
+```
+
+## Our team's next steps
+
+```{python}
+#| label: team-plan
+md(f"""
+| Priority | Skill | Why | Melany | Ani | Suggested resources |
+|---|---|---|---|---|---|
+| 1 | SQL | Most requested skill; entry requirement | {gap.loc['SQL','Melany']:.0f}/5 | {gap.loc['SQL','Ani']:.0f}/5 | Microsoft Learn and DataCamp SQL tracks; practice on the project dataset |
+| 2 | Business Requirements | Core of the role; 2nd-largest gap | {gap.loc['Business Requirements','Melany']:.0f}/5 | {gap.loc['Business Requirements','Ani']:.0f}/5 | IIBA *BABOK Guide* and ECBA preparation; write requirements for a class or volunteer project |
+| 3 | Python | High demand and a pay premium | {gap.loc['Python','Melany']:.0f}/5 | {gap.loc['Python','Ani']:.0f}/5 | Ani: pandas and data-cleaning practice, building on this project's scripts |
+| 4 | Tableau | Pay premium | {gap.loc['Tableau','Melany']:.0f}/5 | {gap.loc['Tableau','Ani']:.0f}/5 | Melany: Tableau Public portfolio dashboards from the project data |
+| - | Experience | Largest pay factor | - | - | Internships, co-ops, capstone projects with real stakeholders |
+""")
+```
+
+These priorities extend the improvement plan in the skill-gap analysis: the salary model confirms its focus on SQL and Business Requirements and adds that Python and Tableau are worth learning not only for demand but for pay.
+
+## Limitations
+
+```{python}
+#| label: limitations
+miss = prep["decisions"]["missing_share_after_cleaning"]
+md(f"""
+- **Data source.** The MET Career Compass API was unavailable during data collection, so the analysis uses the instructor-provided course copy of the same data (US postings, January-October 2026). Postings cluster in a few months because of how the data were collected, so the project does not draw conclusions about trends over time.
+- **Postings, not hires.** Job ads show what employers ask for and advertise, not who is hired or what they are actually paid.
+- **Missing information.** {miss['salary']:.0%} of postings state no salary, {miss['experience']:.0%} no experience requirement and {miss['education']:.0%} no education requirement; salary disclosure also differs by state. Results for these fields describe the postings that state them.
+- **Classification by title and code.** Roles and seniority are assigned from job-title keywords, industry from the data provider's posting-level NAICS code (filled from the employer's code when missing). Both are reasonable but imperfect; for example, some bank technology roles fall in NAICS 5415.
+- **Skills.** Market demand comes from the provider's extracted skill tags rather than full-text analysis, and team proficiency from two self-ratings, which are subjective.
+- **Model.** The regression shows associations, not causal effects; it is based on {res['n']} salaried postings, explains about {res['cv']['Full model (OLS)']['r2_log']:.0%} of the out-of-sample variation in log pay, Python's and Tableau's separate effects are uncertain, although together they are a robust signal, and re-weighting for which postings disclose pay leaves the main conclusions unchanged.
+- **Scope.** One industry, one country and one year: findings may not carry over to other industries such as finance or healthcare, where many business analysts also work.
+""")
+```
+
+## Next steps
+
+- **Re-pull from the MET API** when it is available, to confirm the results on a direct API extract and extend the time window.
+- **Analyse posting text** with natural-language processing to measure requirements and responsibilities that the skill tags miss.
+- **Add employer information** (company size, industry of the employer) to the salary model, which would likely explain more of the variation in pay.
+- **Re-assess skills over time** with objective tests or certifications rather than self-ratings, and repeat the gap analysis after the improvement plan.

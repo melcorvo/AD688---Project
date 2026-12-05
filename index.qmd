@@ -11,3 +11,35 @@ Using job posting data, we aim to identify in-demand skills, qualifications, and
 ## Project Objective
 
 Identify skill gaps and provide data-driven recommendations to improve career readiness.
+
+## Key Findings
+
+```{python}
+#| echo: false
+import json
+from pathlib import Path
+
+import pandas as pd
+from IPython.display import Markdown
+
+s = json.loads(Path("data/processed/market_summary.json").read_text())
+res = json.loads(Path("data/processed/model_results.json").read_text())
+c = pd.read_csv("data/processed/model_coefficients.csv").set_index(["factor", "level"])["pct_effect"]
+gap = pd.read_csv("data/processed/skill_gap.csv").set_index("skill")
+Markdown(f"""
+- **The market:** {s['n_postings']} Business Analysis postings in 2026, a median advertised salary of **${s['median_salary']:,.0f}**, concentrated in {s['top_state']} and a few other states.
+- **Experience is the main hurdle:** seniority is the strongest pay factor (senior titles advertise about {c[('Seniority', 'Senior/Lead')]:.0%} more than mid-level ones), and few postings that state a requirement accept less than two years.
+- **Skills:** SQL is the most requested skill ({gap.loc['SQL', 'Demand (share of postings)']:.0%} of postings) and our top gap, but it is a baseline requirement; Python (+{c[('Skill mentioned', 'Python')]:.0%}) and Tableau (+{c[('Skill mentioned', 'Tableau')]:.0%}) are associated with higher pay.
+- **Career paths:** in a six-category scorecard scored for each of us, **Data Analyst** ranks first for both team members, Business Analyst offers the easiest entry, and Business Systems Analyst ranks last for graduates because most of its postings are senior.
+""")
+```
+
+## Explore the Project
+
+1. [Introduction](introduction.qmd) - scope, research question and literature
+2. [Data Preparation](data_preparation.qmd) and [Market Baseline](market_baseline.qmd) - where the data come from and what the market looks like
+3. [Skill Gap Analysis](skill_gap_analysis.qmd) and [Career Evaluation](career_evaluation.qmd) - how our skills compare with demand
+4. [Final Analytics](final_analytics.qmd) - what is associated with higher pay
+5. [Recommendations & Limitations](recommendations.qmd) - what a job seeker should do
+
+The full write-up is available as a [Word report](final_report.docx).

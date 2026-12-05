@@ -2,4 +2,27 @@
 title: "About"
 ---
 
-About this site
+This site is the career evaluation product for the AD688 Business Running Case at Boston University Metropolitan College: an analysis of the Business Analysis career pathway in Computer Systems Design and Related Services (NAICS 5415).
+
+## Team and Contributions
+
+| Team member | Modules | Main contributions |
+|---|---|---|
+| Melany Corvo | 1 and 3 | Project setup (GitHub repository, Quarto website), research question, industry rationale and literature review; skill-gap analysis, team skill assessment and career evaluation scorecard |
+| Anel Shaikova | 2 and 5 | Data retrieval, filtering and cleaning, data dictionary and market baseline; salary model (final analytics), recommendations and limitations, final website and Word report |
+| Both | 4 and 6 | Topic selection, skill ratings, progress review and final presentation |
+
+Individual contributions are recorded in the repository's commit history.
+
+## Data and Sources
+
+- **Job postings:** MET Career Compass data (course copy of US postings, January-October 2026), provided by BU MET. The MET Career Compass API was unavailable during data collection; see [Data Preparation](data_preparation.qmd).
+- **Occupation references:** O\*NET OnLine, U.S. Bureau of Labor Statistics, IIBA *BABOK Guide*, World Economic Forum (see the reference lists on each page).
+
+## Tools
+
+Python (pandas, Plotly, statsmodels, scikit-learn), Quarto and GitHub.
+
+## Repository
+
+Code, cleaned data and the data dictionary: [github.com/melcorvo/AD688---Project](https://github.com/melcorvo/AD688---Project)

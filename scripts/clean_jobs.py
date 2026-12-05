@@ -266,6 +266,7 @@ def flatten_api(record: dict) -> dict:
         "specialized_skills": joined(pick(record, "SPECIALIZED_SKILLS_NAME")),
         "software_skills": joined(pick(record, "SOFTWARE_SKILLS_NAME")),
         "certifications": joined(pick(record, "CERTIFICATIONS_NAME")),
+        **benefit_flags(pick(record, "body", "BODY", "description")),
     }
 
 
@@ -423,7 +424,31 @@ def flatten_j26(row) -> dict:
         "specialized_skills": joined(row.SPECIALIZED_SKILLS_NAME),
         "software_skills": joined(row.SOFTWARE_SKILLS_NAME),
         "certifications": joined(row.CERTIFICATIONS_NAME),
+        **benefit_flags(row.BODY),
     }
+
+
+# Perks advertised in the job text (case-insensitive). Each flag marks that the
+# posting mentions the benefit at all; absence can also mean a short ad.
+BENEFIT_PATTERNS = {
+    "benefit_health": r"\b(?:health|medical|dental|vision)\b[^.]{0,40}\b(?:insurance|coverage|benefits?|plans?)\b|\bmedical, dental",
+    "benefit_retirement": r"401\s*\(?k\)?|retirement (?:plan|savings|benefits?)|pension",
+    "benefit_bonus": r"\bbonus(?:es)?\b|incentive (?:pay|plan|compensation)",
+    "benefit_time_off": r"paid time off|\bPTO\b|paid vacation|paid holidays|parental leave|paid leave",
+    "benefit_learning": r"tuition (?:reimbursement|assistance)|education(?:al)? (?:assistance|reimbursement)"
+                        r"|professional development|certification reimbursement|learning (?:budget|stipend)",
+    "benefit_equity": r"\b(?:stock options?|equity|RSUs?|ESPP|employee stock)\b",
+}
+BENEFIT_RE = {k: re.compile(p, re.I) for k, p in BENEFIT_PATTERNS.items()}
+
+
+def benefit_flags(text) -> dict:
+    text = text if isinstance(text, str) else ""
+    flags = {k: bool(text) and bool(rx.search(text)) for k, rx in BENEFIT_RE.items()}
+    flags["n_benefits"] = int(sum(flags.values()))
+    flags["has_description"] = bool(text)
+    flags["description_length"] = len(text) if text else None  # longer ads mention more perks
+    return flags
 
 
 def from_jobs2026(folder: Path):
@@ -440,7 +465,13 @@ def from_jobs2026(folder: Path):
         roles = [match_role(a, b) for a, b in zip(part["TITLE_RAW"], part["TITLE_CLEAN"])]
         part["role"] = [r for r, _ in roles]
         part["role_group"] = [g for _, g in roles]
-        matched.append(part[part["role"].notna()])
+        keep = part["role"].notna().to_numpy()
+        # Job text is large: read it only for the candidate postings
+        part["BODY"] = None
+        if keep.any():
+            body = pq.read_table(path, columns=["BODY"]).column("BODY").to_pandas()
+            part.loc[keep, "BODY"] = body[keep].values
+        matched.append(part[keep])
     raw = pd.concat(matched, ignore_index=True)
     funnel = [
         {"step": "All postings in the course dataset (US, 2026)", "rows": total},
@@ -551,6 +582,7 @@ def clean(df: pd.DataFrame, funnel: list) -> tuple:
         df[col] = df[col].fillna("Not stated")
     df["n_skills"] = df["skills"].fillna("").map(lambda s: len(s.split(" | ")) if s else 0)
     decisions["naics_source"] = df["naics_source"].value_counts().to_dict()
+    decisions["description_share"] = round(float(df["has_description"].mean()), 3) if len(df) else None
 
     # Cross-check of the title-based roles against the provider's SOC codes
     ba = df[df["role"] == "Business Analyst"]
@@ -663,6 +695,15 @@ DICTIONARY = [
     ("software_skills", "Software and tools, ' | ' separated", "SOFTWARE_SKILLS_NAME"),
     ("certifications", "Certifications mentioned, ' | ' separated", "CERTIFICATIONS_NAME"),
     ("n_skills", "Number of extracted skills", "derived"),
+    ("has_description", "True when the posting's job text is available (benefit flags are False otherwise)", "BODY"),
+    ("description_length", "Length of the job text in characters", "BODY"),
+    ("benefit_health", "Job text mentions health, medical, dental or vision coverage", "BODY (keyword match)"),
+    ("benefit_retirement", "Job text mentions a 401(k), retirement plan or pension", "BODY (keyword match)"),
+    ("benefit_bonus", "Job text mentions a bonus or incentive pay", "BODY (keyword match)"),
+    ("benefit_time_off", "Job text mentions paid time off, holidays or parental leave", "BODY (keyword match)"),
+    ("benefit_learning", "Job text mentions tuition or education assistance or professional development", "BODY (keyword match)"),
+    ("benefit_equity", "Job text mentions stock options, equity, RSUs or an employee stock plan", "BODY (keyword match)"),
+    ("n_benefits", "Number of the six benefit types mentioned (0-6)", "derived"),
 ]
 
 

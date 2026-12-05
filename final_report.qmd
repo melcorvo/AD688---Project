@@ -1,0 +1,244 @@
+---
+title: "Business Analysis Careers in Computer Systems Design: A Career Evaluation"
+subtitle: "AD688 Business Running Case - Final Report"
+author:
+  - Melany Corvo
+  - Anel Shaikova
+date: "December 2026"
+format:
+  docx:
+    toc: true
+    number-sections: true
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+bibliography: references.bib
+csl: econometrica.csl
+---
+
+```{python}
+#| label: setup
+import json
+from pathlib import Path
+
+import pandas as pd
+from IPython.display import Markdown, display
+
+P = Path("data/processed")
+s = json.loads((P / "market_summary.json").read_text())
+prep = json.loads((P / "prep_log.json").read_text())
+res = json.loads((P / "model_results.json").read_text())
+coefs = pd.read_csv(P / "model_coefficients.csv").set_index(["factor", "level"])
+gap = pd.read_csv(P / "skill_gap.csv").set_index("skill")
+msc = json.loads((P / "career_scorecard.json").read_text())
+sc_raw = pd.read_csv(P / "career_scorecard.csv").set_index("path")
+df = pd.read_csv(P / "business_analysis_jobs_clean.csv")
+paid = df[df["salary_disclosed"]]
+
+def md(text):
+    display(Markdown(text))
+
+def usd(x):
+    return f"${round(x, -2):,.0f}"
+
+def eff(factor, level):
+    r = coefs.loc[(factor, level)]
+    return f"{r.pct_effect:+.0%} (95% CI {r.ci_low:+.0%} to {r.ci_high:+.0%})"
+
+def size(factor, level):
+    return f"{abs(coefs.loc[(factor, level), 'pct_effect']):.0%}"
+
+exp = df.loc[df["experience_band"] != "Not stated", "experience_band"]
+edu = df.loc[df["min_education"] != "Not stated", "min_education"]
+work = df.loc[df["remote_type"] != "Not stated", "remote_type"]
+d = prep["decisions"]
+```
+
+# Introduction and scope
+
+This project evaluates the job market for a **Business Analysis** career in **Computer Systems Design and Related Services (NAICS 5415)**, the IT-services industry that designs, builds and integrates computer systems for other organisations. The target user is a student or recent graduate preparing for a business-analysis role in this industry.
+
+**Research question.** What skills, qualifications and experience are most in demand for business analysts in this industry, how do they relate to pay, and how can students improve their career readiness?
+
+The industry relies on data-driven decision-making, technology and business-process improvement, which makes it a natural home for business analysts. The U.S. Bureau of Labor Statistics highlights analytical, communication and problem-solving skills for management analysts [@bls2026]; O\*NET lists tools such as SQL, Excel, Python and Power BI among those requested of computer systems analysts [@onet2026]; and the World Economic Forum identifies analytical thinking, AI and big data as growing workforce priorities [@wef2025].
+
+The pathway is defined as a family of related job titles rather than one title. **Core roles** are Business Analyst, Business Systems Analyst and Process & Requirements Analyst; **adjacent roles** are analytics positions a business-analysis graduate can realistically move into: Business Intelligence, Data, Product and Systems/IT Analyst. Titles were included only when O\*NET's reported job titles or the IIBA's *BABOK Guide* name them and their postings describe analyst work [@onetma2026; @onet2026; @onetbi2026; @iiba2015].
+
+# Data and preparation
+
+```{python}
+#| label: data
+first = prep["funnel"][0]["rows"]
+md(f"""
+The project was designed around the MET Career Compass API. During data collection its data endpoints were unavailable because of a hosting outage, so, on the instructor's advice, the analysis uses the course copy of the same MET Career Compass data: {first:,} US job postings from January-October 2026 with the same fields as the API. The retrieval script is kept in the repository for a future API pull.
+
+Postings were filtered by job title (the role family above), industry (the posting's NAICS 2022 code, or the employer's code where the posting had none) and posting year, and duplicates were removed. Table 1 shows how many postings each step kept.
+""")
+funnel = pd.DataFrame(prep["funnel"]).rename(columns={"step": "Step", "rows": "Postings remaining"})
+funnel["Postings remaining"] = funnel["Postings remaining"].map("{:,}".format)
+md(": Filtering steps from all postings to the analysis dataset {#tbl-funnel}\n\n" + funnel.to_markdown(index=False))
+```
+
+```{python}
+#| label: cleaning
+by = d.get("salary_by_source", {})
+miss = d["missing_share_after_cleaning"]
+md(f"""
+The main cleaning decisions were:
+
+- **Salary.** The raw salary column mixes pay periods - {d['raw_salary_under_1000']} of its {d['raw_salary_values']} values for our postings are hourly rates below $1,000 - so it is never used directly. The dataset's annualised salary is used instead (hourly rates x 2,080 hours), and amounts without a stated pay period only when they already read as annual. The analysis salary is the midpoint of the advertised range; values outside $20,000-$500,000 are treated as errors.
+- **Placeholder requirements.** When a posting states no requirement, the provider fills in "0-1 years" of experience and "High school" education; its own status fields mark these as not stated. They were set to missing ({d['experience_placeholder_set_missing']} experience and {d['education_placeholder_set_missing']} education values); taken at face value they would have suggested that most jobs are entry level.
+- **Missing values** are kept as an explicit *Not stated* category: {miss['salary']:.0%} of postings state no salary, {miss['experience']:.0%} no experience requirement and {miss['education']:.0%} no education requirement.
+- **Seniority** (junior, mid, senior) was derived from title keywords so that pay can be compared like for like.
+
+The final dataset has **{s['n_postings']} postings** from {s['n_employers']} employers. The full data dictionary and every cleaning count are on the project website's Data Preparation page.
+""")
+```
+
+# Market baseline
+
+```{python}
+#| label: baseline
+st = df.loc[df["state_name"] != "Not stated", "state_name"].value_counts()
+md(f"""
+The median advertised salary is **{usd(s['median_salary'])}**, but only {s['share_salary_disclosed']:.0%} of postings state pay, and disclosure ranges from about 18% of postings in Pennsylvania to about half in New York. Postings span {st.size} states and cluster in a few: {', '.join(st.index[:5])} account for {st.head(5).sum() / st.sum():.0%} of those with a known location, led by the IT-services and government-contracting hub around Washington, D.C. Hiring is fragmented across {s['n_employers']} employers, mixing IT consultancies and government contractors, the technology arms of banks and large tech firms.
+
+Requirements are often unstated. Among postings that state them, the typical experience ask is **2-4 years** ({exp.eq('2-4 years').mean():.0%}), only {exp.eq('0-1 years').mean():.0%} accept 0-1 year, and a **bachelor's degree** is the most common minimum ({edu.eq("Bachelor's").mean():.0%}). Hybrid work dominates ({work.eq('Hybrid').mean():.0%} of postings that state an arrangement).
+""")
+```
+
+![Advertised annual salary by role (postings that state pay).](figures/salary_by_role.png){#fig-salary-role width=100%}
+
+![Median advertised salary by title seniority, core and adjacent roles.](figures/salary_by_seniority.png){#fig-seniority width=100%}
+
+![Minimum years of experience requested, among postings that state a requirement.](figures/experience.png){#fig-experience width=100%}
+
+Salaries rise steeply with seniority (@fig-seniority). The higher raw median of Business Systems Analysts (@fig-salary-role) partly reflects that two thirds of their salaried postings carry senior titles.
+
+# Skill gaps and career evaluation
+
+```{python}
+#| label: skills
+top3 = gap.index[:3].tolist()
+md(f"""
+SQL is the most requested skill, mentioned in {gap.loc['SQL', 'Demand (share of postings)']:.0%} of postings, followed by Business Requirements and Python (21% each), Microsoft Excel, Tableau and Power BI. Both team members rated their proficiency in each of these skills from 1 to 5. Combining market demand with the gap between our ratings and expert level gives a priority ranking (@tbl-gap): **{top3[0]}**, **{top3[1]}** and **{top3[2]}** are the top priorities, while Excel is already a shared strength.
+""")
+t = gap[["Priority rank", "Demand (share of postings)", "Melany", "Ani", "Priority score"]].copy()
+t["Demand (share of postings)"] = t["Demand (share of postings)"].map("{:.0%}".format)
+t["Priority score"] = t["Priority score"].map("{:.3f}".format)
+md(": Skill-gap priorities: market demand and team self-ratings (1-5) {#tbl-gap}\n\n" + t.rename_axis("Skill").to_markdown())
+```
+
+![Skill-gap priority matrix: market demand against average team proficiency.](figures/skill_gap_matrix.png){#fig-gap width=100%}
+
+```{python}
+#| label: scorecard
+sc = df.groupby("role").agg(Demand=("role", "count"), Salary=("salary_annual", "median"),
+                            Experience=("min_years_experience", "median"))
+sc["Attractiveness"] = (sc["Demand"].rank(pct=True) + sc["Salary"].rank(pct=True)) / 2 * 100
+sc["Experience score"] = sc["Experience"].rank(ascending=False, pct=True) * 100
+sc = sc.sort_values("Attractiveness", ascending=False)
+out = sc.assign(Salary=sc["Salary"].map(usd), Attractiveness=sc["Attractiveness"].round(0).astype(int),
+                **{"Experience score": sc["Experience score"].round(0).astype(int)})
+md("""The career evaluation rates each role on **attractiveness** (market demand and median salary, equally weighted percentile ranks) and **attainability** (lower median experience requirement scores higher). Business Systems Analyst ranks as the most attractive role; Business Analyst and Data Analyst are the most attainable (@tbl-scorecard).
+
+: Career evaluation scorecard by role {#tbl-scorecard}
+
+""" + out[["Demand", "Salary", "Experience", "Attractiveness", "Experience score"]].rename_axis("Role").to_markdown())
+```
+
+```{python}
+#| label: msc
+tot = {k: pd.Series(v).sort_values(ascending=False) for k, v in msc["totals"].items()}
+lead = tot["Melany"].index[0]
+wins = {p: sum(next(iter(v)) == lead for v in msc["sensitivity"][p].values()) for p in tot}
+md(f"""
+Because the first-pass scorecard compares raw medians (which mix role and seniority) and does not use our skill ratings, we extended it into a **multi-criteria scorecard** of five career paths, scored separately for each of us. Attractiveness (50%) covers pay at a given seniority level (20%), growth - BLS 2025-35 projections and the mid-to-senior pay step (10%), benefits and flexibility from the job text (10%) and location flexibility across states (10%); attainability (50%) covers access - openings, employer diversity and entry-friendly postings (25%) - and personal skill fit (25%). Measures are scored against fixed goalposts so that small differences stay small, and small groups are shrunk toward the pathway average.
+
+**{lead}** ranks first for both of us ({', '.join(f'{p} {tot[p].iloc[0]:.0f}' for p in tot)} out of 100; @fig-msc), stays first under {', '.join(f'{wins[p]} of {len(msc["sensitivity"][p])}' for p in tot)} alternative weightings and methods (Melany, Ani), and ranks first in {', '.join(f'{msc["bootstrap"][p][lead]["p_first"]:.0%}' for p in tot)} of {msc['n_bootstrap']:,} bootstrap resamples. Business Analyst offers the best access but the lowest pay at a given level; {tot['Melany'].index[-1]} ranks last because most of its postings are senior. Our skill fit is similar across paths, because our skill profiles are similar and every path asks for SQL first.
+""")
+```
+
+![Multi-criteria career scorecard (Ani; Melany's ranking has the same leader and last place).](figures/scorecard_ani.png){#fig-msc width=100%}
+
+# Final analytics: what drives pay?
+
+```{python}
+#| label: model
+cv = pd.DataFrame(res["cv"]).T
+full, base, sen = cv.loc["Full model (OLS)"], cv.loc["Median salary (no model)"], cv.loc["Seniority only (OLS)"]
+md(f"""
+We chose the **regression** track. A linear regression of log advertised salary on seniority, role, work arrangement, US Census region and seven skill indicators (the skills the team rated) estimates each factor's association with pay while holding the others constant; each coefficient reads as an approximate percentage difference. The model uses the {res['n']} postings that state a salary, with heteroskedasticity-robust standard errors.
+
+**Evaluation.** In 5-fold cross-validation repeated 20 times, the model misses advertised salary on unseen postings by {usd(full.mae)} on average, against {usd(base.mae)} for predicting the median, and explains about {full.r2_log:.0%} of the variation in log pay; most of that comes from seniority alone ({usd(sen.mae)}). A random forest on the same predictors did only slightly better, so the interpretable linear model was kept. Advertised pay is only partly predictable from posting information, so the model is used to explain which factors matter rather than to predict individual offers (@fig-cv).
+
+**Results** (@fig-effects):
+
+- Seniority is the strongest factor: senior titles advertise {eff('Seniority', 'Senior/Lead')} relative to mid-level, junior titles {eff('Seniority', 'Junior/Associate')}.
+- Once seniority and skills are held constant, role makes little difference: no role differs clearly from Business Analyst (Business Systems Analyst {eff('Role', 'Business Systems Analyst')}).
+- Python ({eff('Skill mentioned', 'Python')}) and Tableau ({eff('Skill mentioned', 'Tableau')}) carry a pay premium; SQL does not ({eff('Skill mentioned', 'SQL')}), so it behaves as a baseline requirement; Excel-centred postings pay less ({eff('Skill mentioned', 'Microsoft Excel')}).
+- Northeast postings advertise {eff('Region', 'Northeast')} relative to the South; work arrangement shows no clear difference.
+""")
+```
+
+![Estimated difference in advertised salary by factor, with 95% confidence intervals. Blue points: interval excludes zero.](figures/model_effects.png){#fig-effects width=100%}
+
+![Cross-validated prediction error of the model and its comparators.](figures/model_cv.png){#fig-cv width=100%}
+
+```{python}
+#| label: robust
+rb = res["robustness"]
+sv = rb["seniority_validation"]
+md(f"""
+**Robustness.** Four checks support these results. (1) Postings that state pay have the same seniority mix as those that do not ({rb['selection']['profile_disclosed']['Senior/Lead titles']:.0%} vs {rb['selection']['profile_not_disclosed']['Senior/Lead titles']:.0%} senior titles), and re-weighting the salaried postings to resemble all postings (inverse-probability weights) leaves the seniority, Northeast and Excel effects essentially unchanged. (2) Title-based seniority matches stated requirements: mid-level titles ask for a median of {sv['Mid/unspecified']['median_years']:.0f} years and senior titles {sv['Senior/Lead']['median_years']:.0f}. (3) Multicollinearity is low (largest VIF {rb['collinearity']['max_vif']:.1f}), but {rb['collinearity']['share_tableau_with_python']:.0%} of Tableau postings also mention Python, so the two are tested jointly: together they are clearly significant (p = {rb['joint_python_tableau']['p_value']:.3f}, about {rb['joint_python_tableau']['combined_pct']:+.0%}), while Python alone loses significance after re-weighting. (4) A random forest predicts only slightly better than the linear model.
+""")
+```
+
+```{python}
+#| label: scenarios
+sc = pd.DataFrame(res["scenarios"])
+sc["Typical advertised salary"] = sc["salary"].map(usd)
+sc["95% CI"] = [f"{usd(a)} - {usd(b)}" for a, b in zip(sc["ci_low"], sc["ci_high"])]
+md(": Model-predicted typical advertised salary for illustrative Business Analyst profiles (onsite, South unless stated) {#tbl-scenarios}\n\n"
+   + sc[["profile", "Typical advertised salary", "95% CI"]].rename(columns={"profile": "Profile"}).to_markdown(index=False))
+```
+
+# Recommendations
+
+```{python}
+#| label: recs
+scen = {x["profile"]: x["salary"] for x in res["scenarios"]}
+md(f"""
+1. **Build experience you can show.** Seniority is the largest pay factor ({size('Seniority', 'Senior/Lead')} more for senior titles), and only {exp.eq('0-1 years').mean():.0%} of postings that state a requirement accept 0-1 year. Internships, co-ops and stakeholder-facing projects, and associate-level titles, are the way in.
+2. **Treat SQL as the entry ticket.** It appears in {gap.loc['SQL', 'Demand (share of postings)']:.0%} of postings and is our top gap, but carries no pay premium: it is expected, not rewarded.
+3. **Add Python and Tableau to stand out.** Together they are associated with about {res['robustness']['joint_python_tableau']['combined_pct']:.0%} higher advertised pay; for a mid-level Business Analyst, the model puts SQL alone at about {usd(scen['Mid-level Business Analyst, SQL'])} and SQL with Python and Tableau at about {usd(scen['Mid-level Business Analyst, SQL + Python + Tableau'])}.
+4. **Keep Business Requirements at the core.** It defines the role and is our second gap; the IIBA's entry certificate (ECBA) is a structured way to demonstrate it.
+5. **Do not lead with Excel.** It is our strongest skill but Excel-centred postings pay {size('Skill mentioned', 'Microsoft Excel')} less.
+6. **Aim for Data Analyst, enter through Business Analyst, search the whole family.** Data Analyst leads the career scorecard for both of us; Business Analyst offers the easiest access; and role titles make little difference to pay once seniority and skills are accounted for, while titles other than Business Analyst make up {1 - df['role'].eq('Business Analyst').mean():.0%} of postings.
+7. **Know where the jobs are.** {s['top_state']} has the most postings; the Northeast pays about {size('Region', 'Northeast')} more than the South; hybrid work is the norm.
+
+For our team, the priorities are SQL and Business Requirements for both members, Python for Ani and Tableau for Melany, alongside gaining project and internship experience.
+""")
+```
+
+# Limitations and next steps
+
+```{python}
+#| label: limits
+md(f"""
+- **Data source and timing.** The analysis uses the course copy of the MET Career Compass data because the API was unavailable; postings cluster in a few months of 2026 because of how the data were collected, so no conclusions are drawn about trends.
+- **Postings, not hires.** Advertised requirements and pay are not the same as hiring outcomes or actual salaries, and many postings omit salary, experience or education.
+- **Classification.** Roles and seniority come from title keywords and industry from the provider's NAICS codes; both are imperfect.
+- **Skills.** Demand is measured from extracted skill tags and proficiency from two self-ratings.
+- **Model.** The regression shows associations, not causal effects; with {res['n']} salaried postings and {len(coefs)} estimated effects, weaker effects (Python, Tableau) could be chance findings.
+- **Scope.** One industry, one country and one year.
+
+**Next steps:** re-pull the data from the MET API when it is available to confirm the results; analyse full posting text with natural-language processing; add employer characteristics to the salary model; and repeat the skill assessment with objective measures after the improvement plan.
+""")
+```
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

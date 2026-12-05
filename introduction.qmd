@@ -4,9 +4,11 @@ title: "Introduction"
 
 ## Project Scope
 
-- Career Pathway: Business Analyst
+- Career Pathway: Business Analysis
 - Industry: Computer Systems Design and Related Services (NAICS 5415)
 - Analytical Focus: Skill and Career Readiness Pathways
+
+The pathway is centred on the Business Analyst role but defined as a family of related job titles. **Core roles** are Business Analyst, Business Systems Analyst, and Process & Requirements Analyst; **adjacent roles** are analytics positions a business-analysis graduate can realistically move into: Business Intelligence, Data, Product, and Systems/IT Analyst. Looking at the whole family, rather than one title, lets the project compare roles that are more attractive with roles that are more attainable. The titles follow O\*NET's reported job titles and the IIBA's *BABOK Guide* [@onetma2026; @onet2026; @iiba2015]; the [Data Preparation](data_preparation.qmd) page explains the selection.
 
 ## Target User
 
@@ -41,10 +43,10 @@ We expect to identify the most in-demand skills, common qualifications, and expe
 
 ## Literature Review
 
-According to the U.S. Bureau of Labor Statistics [@bls2026], analytical, communication, and problem-solving skills are important for management analysts. These skills help analysts improve business operations and support decision-making.
+Analytical, communication, and problem-solving skills are important for management analysts [@bls2026]. These skills help analysts improve business operations and support decision-making.
 
-O*NET [@onet2026] identifies tools such as SQL, Excel, Python, and Power BI among the software skills requested by employers hiring computer systems analysts.
+O\*NET identifies tools such as SQL, Excel, Python, and Power BI among the software skills requested by employers hiring computer systems analysts [@onet2026].
 
-The World Economic Forum [@wef2025] highlights analytical thinking as a key workforce skill and identifies AI and big data as areas of growing importance.
+The World Economic Forum highlights analytical thinking as a key workforce skill and identifies AI and big data as areas of growing importance [@wef2025].
 
 These findings support our project by providing a foundation for identifying skill gaps and developing career readiness recommendations.

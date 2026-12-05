@@ -1,0 +1,21 @@
+factor,level,term,coef_log,pct_effect,ci_low,ci_high,p_value,n_level
+Seniority,Junior/Associate,"C(seniority, Treatment('Mid/unspecified'))[T.Junior/Associate]",-0.3031,-0.2615,-0.3535,-0.1563,0.0,15
+Seniority,Senior/Lead,"C(seniority, Treatment('Mid/unspecified'))[T.Senior/Lead]",0.2853,0.3302,0.2285,0.4402,0.0,94
+Role,Business Systems Analyst,"C(role, Treatment('Business Analyst'))[T.Business Systems Analyst]",0.0885,0.0926,-0.0325,0.2338,0.1536,30
+Role,Data Analyst,"C(role, Treatment('Business Analyst'))[T.Data Analyst]",-0.0227,-0.0225,-0.1367,0.1069,0.7201,69
+Role,Other specialised analyst,"C(role, Treatment('Business Analyst'))[T.Other specialised analyst]",0.123,0.1309,-0.035,0.3253,0.1287,19
+Role,Systems Analyst,"C(role, Treatment('Business Analyst'))[T.Systems Analyst]",0.0588,0.0606,-0.0763,0.2177,0.4042,34
+Work arrangement,Hybrid,"C(work, Treatment('Onsite'))[T.Hybrid]",0.0603,0.0622,-0.0704,0.2138,0.3753,73
+Work arrangement,Not stated,"C(work, Treatment('Onsite'))[T.Not stated]",0.0793,0.0826,-0.0593,0.2458,0.2682,88
+Work arrangement,Remote,"C(work, Treatment('Onsite'))[T.Remote]",-0.0037,-0.0037,-0.147,0.1637,0.963,44
+Region,Midwest,"C(region, Treatment('South'))[T.Midwest]",-0.0208,-0.0206,-0.1435,0.12,0.7612,24
+Region,Northeast,"C(region, Treatment('South'))[T.Northeast]",0.1372,0.1471,0.0474,0.2563,0.0031,51
+Region,Not stated,"C(region, Treatment('South'))[T.Not stated]",-0.0161,-0.0159,-0.1214,0.1022,0.7812,34
+Region,West,"C(region, Treatment('South'))[T.West]",0.0404,0.0413,-0.0916,0.1936,0.5616,37
+Skill mentioned,SQL,skill_sql,-0.011,-0.0109,-0.0913,0.0766,0.7992,103
+Skill mentioned,Python,skill_python,0.131,0.14,0.0099,0.2868,0.0341,57
+Skill mentioned,Microsoft Excel,skill_excel,-0.1304,-0.1223,-0.1922,-0.0463,0.0021,52
+Skill mentioned,Tableau,skill_tableau,0.1122,0.1188,0.0035,0.2473,0.0431,41
+Skill mentioned,Power BI,skill_powerbi,-0.0418,-0.041,-0.1395,0.0688,0.4493,36
+Skill mentioned,Business Requirements,skill_requirements,-0.0721,-0.0695,-0.1492,0.0176,0.1147,46
+Skill mentioned,Business Analysis,skill_business_analysis,0.0503,0.0515,-0.0639,0.1812,0.397,31
