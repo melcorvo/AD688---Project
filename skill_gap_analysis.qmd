@@ -1,7 +1,20 @@
 ---
 title: "Skill Gap Analysis"
-jupyter: ad688-project
 ---
+
+```{python}
+#| label: setup
+#| include: false
+import sys
+from collections import Counter
+
+import pandas as pd
+import plotly.graph_objects as go
+
+sys.path.insert(0, "scripts")
+from make_figures import BLUE, ORANGE, INK, INK_2, MUTED, AXIS, finish  # registers the shared "ad688" Plotly theme
+```
+
 ## Most In-Demand Skills
 
 ```{python}
@@ -17,19 +30,23 @@ print(top_skills)
 ```
 
 ```{python}
-import plotly.express as px
-
-fig = px.bar(
+#| label: fig-top-skills
+#| fig-cap: "Ten most frequently requested skills across Business Analysis postings in NAICS 5415. Source: MET Career Compass course dataset."
+fig = go.Figure(go.Bar(
     x=top_skills.sort_values().values,
     y=top_skills.sort_values().index,
     orientation="h",
-    title="Top 10 Most In-Demand Skills",
-    labels={"x": "Number of Mentions", "y": "Skill"},
-    template="plotly_white"
-)
-
-fig.write_html("figures/top_skills.html")
-fig.show()
+    marker=dict(color=BLUE),
+    text=[f"{v:,}" for v in top_skills.sort_values().values],
+    textposition="outside",
+    textfont=dict(color=INK_2),
+    cliponaxis=False,
+    hovertemplate="%{y}: %{x:,} postings<extra></extra>",
+))
+fig.update_xaxes(title="Number of postings mentioning the skill", range=[0, top_skills.max() * 1.15])
+fig.update_yaxes(showgrid=False)
+finish(fig, "top_skills", "Top 10 Most In-Demand Skills", f"Mentions across {len(df):,} postings", height=470, verbose=False)
+fig.show(config={"displayModeBar": False, "responsive": True})
 ```
 
 Based on the results, SQL is the most in-demand skill with 235 mentions, followed by Python and Business Requirements with 124 mentions each. Microsoft Excel, Tableau, and Power BI are also among the most requested skills. This shows that employers are looking for a combination of technical and business-related skills. These findings will help us identify which skills our team needs to improve to better prepare for a career in Business Analysis.
@@ -55,15 +72,25 @@ df_skills
 ```
 
 ```{python}
-import seaborn as sns
-import matplotlib.pyplot as plt
-
-plt.figure(figsize=(8, 6))
-sns.heatmap(df_skills, annot=True, cmap="coolwarm",
-            linewidths=0.5)
-plt.title("Team Skill Levels Heatmap")
-plt.savefig("figures/team_skills_heatmap.png", bbox_inches="tight")
-plt.show()
+#| label: fig-team-heatmap
+#| fig-cap: "Self-assessed proficiency of each team member (1 = beginner, 5 = expert)."
+fig = go.Figure(go.Heatmap(
+    z=df_skills.values,
+    x=df_skills.columns,
+    y=df_skills.index,
+    zmin=1, zmax=5,
+    colorscale=[[0, "#cde2fb"], [0.5, "#5598e7"], [1, "#104281"]],  # one hue, light to dark
+    xgap=2, ygap=2,
+    text=df_skills.values,
+    texttemplate="%{text}",
+    textfont=dict(size=15),
+    colorbar=dict(title="Level", tickvals=[1, 2, 3, 4, 5], thickness=12),
+    hovertemplate="%{y} - %{x}: %{z}/5<extra></extra>",
+))
+fig.update_xaxes(showgrid=False, tickangle=0)
+fig.update_yaxes(showgrid=False)
+finish(fig, "team_skills_heatmap", "Team Skill Levels", "Self-assessed proficiency, 1-5", height=300, verbose=False)
+fig.show(config={"displayModeBar": False, "responsive": True})
 ```
 
 ## Comparison with Industry Requirements
@@ -103,6 +130,121 @@ comparison
 ```
 
 Based on the results, SQL should be our main priority since it is the most in-demand skill and we both rated ourselves a 3. Business Requirements is another area where we both could improve. Microsoft Excel is our strongest skill, with both members having a rating of 5. We also have opportunities to learn from each other, in Python and Tableau skills. Overall, improving SQL and Business Requirements would help our team better prepare for the industry.
+
+## Skill Gaps: Market Demand vs. Team Proficiency
+
+To turn the comparison into a ranking, each skill gets two numbers: **market demand**, the share of postings that mention it, and **team proficiency**, the average of our two self-ratings. The **gap** is how far that proficiency is from expert level, scaled from 0 (both rated 5) to 1 (both rated 1). Multiplying the two gives a **priority score**: roughly, the share of postings in which our current level would fall short. Skills in the shaded area are both in high demand and below level 4.
+
+```{python}
+#| label: gap-table
+#| echo: false
+gap = comparison.copy()
+gap["Demand (share of postings)"] = gap["Industry Mentions"] / len(df)
+gap["Team proficiency"] = gap[["Melany", "Ani"]].mean(axis=1)
+gap["Gap"] = (5 - gap["Team proficiency"]) / 4
+gap["Priority score"] = gap["Demand (share of postings)"] * gap["Gap"]
+gap = gap.sort_values("Priority score", ascending=False)
+gap["Priority rank"] = range(1, len(gap) + 1)
+gap.rename_axis("skill").to_csv("data/processed/skill_gap.csv")  # used by the Recommendations page and the report
+
+shown = gap[["Priority rank", "Demand (share of postings)", "Melany", "Ani", "Team proficiency", "Gap", "Priority score"]].copy()
+shown["Demand (share of postings)"] = shown["Demand (share of postings)"].map("{:.0%}".format)
+shown["Team proficiency"] = shown["Team proficiency"].map("{:.1f}".format)
+shown["Gap"] = shown["Gap"].map("{:.2f}".format)
+shown["Priority score"] = shown["Priority score"].map("{:.3f}".format)
+shown.rename_axis("Skill")
+```
+
+```{python}
+#| label: fig-skill-gap
+#| echo: false
+#| fig-cap: "Skill gap priority matrix. Horizontal axis: share of postings that mention the skill; vertical axis: average team self-rating. The shaded area marks high-demand skills (above the median demand of these seven) where the team is below level 4."
+demand = gap["Demand (share of postings)"]
+prof = gap["Team proficiency"]
+cut = demand.median()
+fig = go.Figure()
+fig.add_shape(type="rect", x0=cut, x1=demand.max() * 1.12, y0=0.8, y1=4,
+              fillcolor="rgba(235,104,52,0.10)", line=dict(width=0), layer="below")
+fig.add_annotation(x=demand.max() * 1.1, y=1.0, text="Priority zone", showarrow=False,
+                   xanchor="right", font=dict(color=INK_2, size=12))
+in_zone = (demand >= cut) & (prof < 4)
+fig.add_trace(go.Scatter(
+    x=demand, y=prof, mode="markers+text",
+    text=gap.index, textfont=dict(color=INK, size=12),
+    # labels of points that sit close together go on opposite sides
+    textposition=[{"Business Analysis": "bottom center"}.get(s, "top center") for s in gap.index],
+    marker=dict(size=13, color=[ORANGE if z else BLUE for z in in_zone], line=dict(color="#fcfcfb", width=2)),
+    customdata=gap[["Melany", "Ani", "Priority rank"]].values,
+    hovertemplate="%{text}<br>Demand: %{x:.0%} of postings<br>Team average: %{y:.1f}/5"
+                  "<br>Melany %{customdata[0]}, Ani %{customdata[1]}<br>Priority rank %{customdata[2]}<extra></extra>",
+    showlegend=False,
+))
+fig.update_xaxes(title="Market demand (share of postings mentioning the skill)", tickformat=".0%",
+                 range=[0, demand.max() * 1.12])
+fig.update_yaxes(title="Team proficiency (average self-rating)", range=[0.8, 5.4], dtick=1)
+finish(fig, "skill_gap_matrix", "Where Our Skills Fall Short of Market Demand",
+       "Orange = high demand and team below level 4", height=520, verbose=False)
+fig.show(config={"displayModeBar": False, "responsive": True})
+```
+
+```{python}
+#| label: gap-text
+#| echo: false
+from IPython.display import Markdown
+top3 = gap.index[:3].tolist()
+strongest = gap.sort_values("Team proficiency", ascending=False).index[0]
+individual = {name: (gap[name] < 4) & (gap["Demand (share of postings)"] >= cut) for name in ["Melany", "Ani"]}
+Markdown(f"""
+The ranking confirms the qualitative reading above and makes the order explicit: **{top3[0]}** is the clearest priority - it appears in {gap.loc[top3[0], 'Demand (share of postings)']:.0%} of postings while the team averages {gap.loc[top3[0], 'Team proficiency']:.1f}/5 - followed by **{top3[1]}** and **{top3[2]}**. **{strongest}** is already a strength and needs maintenance rather than investment. Individually, the high-demand skills where each of us is below level 4 are: Melany - {', '.join(gap.index[individual['Melany']]) or 'none'}; Ani - {', '.join(gap.index[individual['Ani']]) or 'none'}.
+
+Self-ratings are subjective and the demand shares come from extracted skill tags, so the scores are best used to order priorities, not as precise measures. The [salary model](final_analytics.qmd) adds a second lens: which of these skills is associated with higher pay.
+""")
+```
+
+## Individual Skill Profiles
+
+The team view averages our ratings. Below, each of us gets a separate profile: the same market demand, but a personal gap and priority based on our own rating. The last column adds the pay signal from the [salary model](final_analytics.qmd): how much more (or less) postings that mention the skill advertise, other factors held constant; *n.s.* means the estimate is not distinguishable from zero.
+
+```{python}
+#| label: individual-profiles
+#| echo: false
+from pathlib import Path
+
+coef_path = Path("data/processed/model_coefficients.csv")
+pay = {}
+if coef_path.exists():
+    mc = pd.read_csv(coef_path)
+    mc = mc[mc["factor"] == "Skill mentioned"].set_index("level")
+    for skill, r in mc.iterrows():
+        sig = r.ci_low > 0 or r.ci_high < 0
+        pay[skill] = f"{r.pct_effect:+.0%}" + ("" if sig else " (n.s.)")
+
+def profile(name):
+    p = pd.DataFrame({
+        "Your rating": gap[name].astype(int),
+        "Market demand": gap["Demand (share of postings)"],
+        "Gap to expert": (5 - gap[name]) / 4,
+    })
+    p["Priority score"] = p["Market demand"] * p["Gap to expert"]
+    p = p.sort_values(["Priority score", "Market demand"], ascending=False)
+    p.insert(0, "Rank", range(1, len(p) + 1))
+    p["Pay signal"] = [pay.get(s, "") for s in p.index]
+    shown = p.assign(**{"Market demand": p["Market demand"].map("{:.0%}".format),
+                        "Gap to expert": p["Gap to expert"].map("{:.2f}".format),
+                        "Priority score": p["Priority score"].map("{:.3f}".format)})
+    top = [s for s in p.index if p.loc[s, "Priority score"] > 0][:3]
+    strengths = [s for s in p.index if p.loc[s, "Your rating"] >= 4]
+    premium = [s for s in top if pay.get(s, "").startswith("+") and "n.s." not in pay.get(s, "")]
+    note = (f"**{name}'s top priorities:** {', '.join(top)}. "
+            f"**Strengths to maintain:** {', '.join(strengths) or 'none rated 4 or above'}. "
+            + (f"Of the priorities, {', '.join(premium)} also carries a pay premium in the salary model." if premium else
+               "None of the top priorities carries a clear pay premium, so the case for them is demand rather than pay."))
+    return f"### {name}\n\n" + shown.rename_axis("Skill").to_markdown() + "\n\n" + note + "\n"
+
+Markdown("\n".join(profile(n) for n in ["Melany", "Ani"]))
+```
+
+The profiles differ where our ratings differ: Python is a higher priority for Ani, Tableau for Melany, and both carry a pay premium, so learning from each other on those two skills is the cheapest improvement available to the team. SQL and Business Requirements remain shared priorities.
 
 ## Improvement Plan
 

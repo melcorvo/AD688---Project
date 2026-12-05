@@ -42,3 +42,12 @@ specialized_skills,text,"Specialised (technical) skills, ' | ' separated",SPECIA
 software_skills,text,"Software and tools, ' | ' separated",SOFTWARE_SKILLS_NAME,28.2,Software Engineering
 certifications,text,"Certifications mentioned, ' | ' separated",CERTIFICATIONS_NAME,85.1,Certified Ethical Hacker | Top Secret Clearance | Securit...
 n_skills,integer,Number of extracted skills,derived,0.0,10
+has_description,boolean,True when the posting's job text is available (benefit flags are False otherwise),BODY,0.0,True
+description_length,number,Length of the job text in characters,BODY,2.0,3018.0
+benefit_health,boolean,"Job text mentions health, medical, dental or vision coverage",BODY (keyword match),0.0,True
+benefit_retirement,boolean,"Job text mentions a 401(k), retirement plan or pension",BODY (keyword match),0.0,True
+benefit_bonus,boolean,Job text mentions a bonus or incentive pay,BODY (keyword match),0.0,False
+benefit_time_off,boolean,"Job text mentions paid time off, holidays or parental leave",BODY (keyword match),0.0,True
+benefit_learning,boolean,Job text mentions tuition or education assistance or professional development,BODY (keyword match),0.0,False
+benefit_equity,boolean,"Job text mentions stock options, equity, RSUs or an employee stock plan",BODY (keyword match),0.0,True
+n_benefits,integer,Number of the six benefit types mentioned (0-6),derived,0.0,4

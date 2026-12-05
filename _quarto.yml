@@ -1,7 +1,12 @@
 project:
   type: website
+  # The Word report is rendered on its own: quarto render final_report.qmd --to docx
+  render:
+    - "*.qmd"
+    - "!final_report.qmd"
   resources:
     - data/processed/business_analysis_jobs_clean.csv
+    - final_report.docx
 
 website:
   title: "Career Analytics 688"
@@ -11,15 +16,29 @@ website:
         text: Home
       - href: introduction.qmd
         text: Introduction
-      - href: data_preparation.qmd
-        text: Data Preparation
-      - href: market_baseline.qmd
-        text: Market Baseline
-      - href: skill_gap_analysis.qmd
-        text: Skill Gap Analysis
-      - href: career_evaluation.qmd
-        text: Career Evaluation
+      - text: Data & Market
+        menu:
+          - href: data_preparation.qmd
+            text: Data Preparation
+          - href: market_baseline.qmd
+            text: Market Baseline
+      - text: Skills & Careers
+        menu:
+          - href: skill_gap_analysis.qmd
+            text: Skill Gap Analysis
+          - href: career_evaluation.qmd
+            text: Career Evaluation
+      - text: Findings
+        menu:
+          - href: final_analytics.qmd
+            text: "Final Analytics: What Drives Pay?"
+          - href: recommendations.qmd
+            text: Recommendations & Limitations
       - about.qmd
+    right:
+      - href: final_report.docx
+        text: Final Report (Word)
+        icon: file-earmark-word
 
 # Pages read saved outputs (never the API). Freeze keeps rendered results in
 # _freeze/ so teammates can render the site without re-running Python cells.
@@ -35,4 +54,5 @@ format:
     toc: true
 
 bibliography: references.bib
+csl: econometrica.csl  # Econometrica citation style (citation-style-language/styles)
 

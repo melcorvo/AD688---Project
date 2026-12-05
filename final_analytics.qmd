@@ -1,0 +1,186 @@
+---
+title: "Final Analytics: What Drives Pay?"
+execute:
+  echo: false
+  warning: false
+---
+
+```{python}
+#| label: setup
+import json
+from pathlib import Path
+
+import pandas as pd
+import plotly.io as pio
+from IPython.display import Markdown, display
+
+res = json.loads(Path("data/processed/model_results.json").read_text())
+coefs = pd.read_csv("data/processed/model_coefficients.csv")
+summary = json.loads(Path("data/processed/market_summary.json").read_text())
+c = coefs.set_index(["factor", "level"])
+
+def md(text):
+    display(Markdown(text))
+
+def show(name):
+    pio.read_json(Path("figures") / f"{name}.json").show(config={"displayModeBar": False, "responsive": True})
+
+def eff(factor, level):
+    r = c.loc[(factor, level)]
+    return f"{r.pct_effect:+.0%} (95% CI {r.ci_low:+.0%} to {r.ci_high:+.0%})"
+
+def usd(x):
+    return f"${x:,.0f}"
+
+cv = pd.DataFrame(res["cv"]).T
+```
+
+## Question and approach
+
+The market baseline showed what Business Analysis postings pay on average, and the skill-gap analysis showed which skills the team should build. This page asks the question that connects them: **which factors are associated with higher advertised pay, and do the skills we lack carry a premium?**
+
+Of the three analytics tracks (regression, classification, segmentation/ranking), we chose **regression**. The career evaluation already ranks roles with a scorecard, so a regression adds something new: it estimates each factor's link to pay *while holding the others constant*, which a scorecard or a simple comparison of medians cannot do. Interpretability mattered more than raw predictive power, so the main model is a linear regression.
+
+## Data and variables
+
+```{python}
+#| label: data-text
+md(f"""
+The model uses the **{res['n']} postings that state a plausible salary** (out of {summary['n_postings']:,} in the cleaned dataset). The outcome is the **logarithm of the advertised annual salary**: pay is right-skewed, and on the log scale each coefficient reads as an approximate percentage difference, which is easier to explain to a job seeker than a dollar amount that depends on the starting level.
+""")
+```
+
+```{python}
+#| label: variables
+lv = res["levels"]
+def levels(col):
+    return ", ".join(f"{k} ({v})" for k, v in lv[col].items())
+rows = [
+    ("Seniority", "Level inferred from the job title", levels("seniority"), res["reference"]["seniority"]),
+    ("Role", "Pathway role from the title; " + ", ".join(res["pooled_roles"]) + " pooled as *Other specialised analyst* (fewer than 15 salaried postings each)", levels("role"), res["reference"]["role"]),
+    ("Work arrangement", "Remote, hybrid, onsite or not stated", levels("work"), res["reference"]["work"]),
+    ("Region", "US Census region of the job location", levels("region"), res["reference"]["region"]),
+    ("Skills (7 indicators)", "Posting mentions the skill; the seven skills the team rated in the skill-gap analysis",
+     ", ".join(f"{k} ({v:.0%})" for k, v in res["skill_shares"].items()), "not mentioned"),
+]
+md(pd.DataFrame(rows, columns=["Variable", "Definition", "Levels (postings)", "Reference"]).to_markdown(index=False))
+```
+
+Education and experience requirements were left out on purpose: after removing the provider's placeholders, most salaried postings do not state them, and the information they would add is largely captured by seniority.
+
+## Method
+
+- **Model.** Ordinary least squares regression of log salary on the variables above (`{python} res["n_parameters"]` parameters). Each categorical variable is compared with its reference level, so an effect of +10% for *Senior/Lead* means senior postings advertise about 10% more than otherwise similar mid-level postings.
+- **Uncertainty.** Standard errors are heteroskedasticity-robust (HC3), and every effect is reported with a 95% confidence interval.
+- **Evaluation.** 5-fold cross-validation repeated 20 times: the model is fitted on 80% of postings and scored on the 20% it has not seen. It is compared with three alternatives: predicting the median salary (no model), a seniority-only regression, and a random forest on the same predictors, which can pick up non-linear patterns a linear model misses.
+
+## How well does the model predict?
+
+```{python}
+#| label: fig-cv
+#| fig-cap: "Mean absolute error on held-out postings (lower is better), with out-of-sample R² on the log-salary scale. Averages over 100 train/test splits."
+show("model_cv")
+```
+
+```{python}
+#| label: cv-text
+full, base, sen, rf = (cv.loc[k] for k in ["Full model (OLS)", "Median salary (no model)", "Seniority only (OLS)", "Random forest (same predictors)"])
+md(f"""
+On postings it has not seen, the full model misses the advertised salary by **{usd(full.mae)}** on average, against {usd(base.mae)} for simply guessing the median, and it explains about **{full.r2_log:.0%}** of the variation in log pay (in-sample R² {res['r2']:.2f}, adjusted {res['adj_r2']:.2f}). Most of that predictive power comes from **seniority alone** ({usd(sen.mae)}, R² {sen.r2_log:.2f}); role, location and skills sharpen the picture only slightly. The random forest does a little better ({usd(rf.mae)}, R² {rf.r2_log:.2f}), so some non-linear structure exists, but not enough to justify giving up the linear model's clear, testable coefficients.
+
+The honest summary is that **advertised pay is only partly predictable from a posting's title, location and skill tags**: about two thirds of the variation depends on things the data do not capture, such as the employer, the specific responsibilities and negotiation. The model is therefore used to explain *which* factors matter and by how much, not to predict an individual offer.
+""")
+```
+
+## Results
+
+```{python}
+#| label: fig-effects
+#| fig-cap: "Estimated difference in advertised salary for each factor, other factors held constant, with 95% confidence intervals. Blue points are estimates whose interval excludes zero. References: mid-level title, Business Analyst, onsite, South region, skill not mentioned."
+show("model_effects")
+```
+
+```{python}
+#| label: results-text
+md(f"""
+- **Seniority is by far the strongest factor.** Senior or lead titles advertise **{eff('Seniority', 'Senior/Lead')}** more than otherwise similar mid-level postings, and junior or associate titles **{eff('Seniority', 'Junior/Associate')}**.
+- **Role matters little once seniority and skills are held constant.** Business Systems Analyst postings are estimated at {eff('Role', 'Business Systems Analyst')} relative to Business Analyst, and Data Analyst at {eff('Role', 'Data Analyst')}; none of the role differences is distinguishable from zero. The higher raw median of Business Systems Analysts seen in the market baseline is largely a seniority effect.
+- **Python and Tableau carry a premium.** Postings that mention Python advertise **{eff('Skill mentioned', 'Python')}** more, and those mentioning Tableau **{eff('Skill mentioned', 'Tableau')}**. The two often appear together, so their separate effects are hard to tell apart, but jointly they are clearly significant (p = {res['robustness']['joint_python_tableau']['p_value']:.3f}; about {res['robustness']['joint_python_tableau']['combined_pct']:+.0%} when both are mentioned).
+- **SQL is a baseline requirement, not a differentiator.** It is the most requested skill, yet postings that mention it pay about the same as those that do not ({eff('Skill mentioned', 'SQL')}): SQL is what gets a candidate considered, not what raises the offer.
+- **Excel-centred postings pay less** ({eff('Skill mentioned', 'Microsoft Excel')}), most likely because Excel is emphasised in more general, operational analyst roles. Business Requirements, Power BI and Business Analysis show no clear effect.
+- **Location:** postings in the **Northeast** advertise {eff('Region', 'Northeast')} more than in the South, in line with higher pay levels in markets such as New York; the West and Midwest do not differ clearly. Work arrangement shows no clear pay difference.
+""")
+```
+
+## What this means in dollars
+
+To make the estimates concrete, the table shows the model's typical advertised salary for a few illustrative Business Analyst profiles (onsite, South region unless stated, only the listed skills mentioned in the posting).
+
+```{python}
+#| label: scenarios
+sc = pd.DataFrame(res["scenarios"])
+sc["Typical advertised salary"] = sc["salary"].map(usd)
+sc["95% CI"] = [f"{usd(a)} - {usd(b)}" for a, b in zip(sc["ci_low"], sc["ci_high"])]
+md(sc[["profile", "Typical advertised salary", "95% CI"]].rename(columns={"profile": "Profile"}).to_markdown(index=False))
+```
+
+```{python}
+#| label: scenario-text
+s = {x["profile"]: x["salary"] for x in res["scenarios"]}
+mid, mid3, senior3, junior = (s["Mid-level Business Analyst, SQL"], s["Mid-level Business Analyst, SQL + Python + Tableau"],
+                              s["Senior Business Analyst, SQL + Python + Tableau"], s["Junior Business Analyst, SQL"])
+md(f"""
+For a mid-level Business Analyst, adding Python and Tableau to SQL is associated with roughly **{usd(round(mid3 - mid, -2))} more** in advertised pay ({usd(round(mid, -2))} to {usd(round(mid3, -2))}), while moving from a junior to a mid-level title adds about {usd(round(mid - junior, -2))} and reaching a senior title adds a further {usd(round(senior3 - mid3, -2))}. The intervals are wide, so these are orders of magnitude, not promises.
+""")
+```
+
+## Robustness checks
+
+Four checks test whether the results depend on choices or weaknesses in the data.
+
+**1. Do postings that state pay differ from those that do not?** Only postings with a salary enter the model, so if employers that publish pay advertise different jobs, the estimates could be biased. The two groups are similar on the factors the model uses:
+
+```{python}
+#| label: robust-selection
+sel = res["robustness"]["selection"]
+a, b = sel["profile_disclosed"], sel["profile_not_disclosed"]
+rows = [(k, f"{a[k]:,.0f}" if k == "postings" else f"{a[k]:.0%}", f"{b[k]:,.0f}" if k == "postings" else f"{b[k]:.0%}") for k in a]
+md(pd.DataFrame(rows, columns=["", "States pay", "Does not state pay"]).to_markdown(index=False))
+```
+
+```{python}
+#| label: robust-ipw
+o, w = sel["effects_ols"], sel["effects_ipw"]
+def fmt(e):
+    return f"{e['pct']:+.0%} ({e['ci_low']:+.0%} to {e['ci_high']:+.0%})"
+rows = [(k.replace(" | ", ": "), fmt(o[k]), fmt(w[k])) for k in o]
+md(f"""Postings that state pay are slightly more detailed (they more often state the work arrangement and mention SQL, Python and Tableau) but have the same seniority mix. A model of *which* postings disclose pay explains very little (pseudo R² {sel['logit_pseudo_r2']:.2f}). As a further check, the regression was re-estimated with inverse-probability weights, which make the salaried postings resemble all postings on the model's factors:
+
+""" + pd.DataFrame(rows, columns=["Effect", "Main model", "Re-weighted (IPW)"]).to_markdown(index=False) + """
+
+The seniority, Northeast, Excel and Business Systems Analyst estimates barely move. Tableau's premium grows slightly, while Python's interval now includes zero, which is why the two are best interpreted together.""")
+```
+
+**2. Does title-based seniority measure seniority?** Seniority comes from title keywords. Where postings state an experience requirement, the levels line up as expected:
+
+```{python}
+#| label: robust-seniority
+sv = res["robustness"]["seniority_validation"]
+order = [k for k in ["Junior/Associate", "Mid/unspecified", "Senior/Lead"] if k in sv]
+rows = [(k, sv[k]["postings"], f"{sv[k]['median_years']:.0f}", f"{sv[k]['share_5plus']:.0%}") for k in order]
+md(pd.DataFrame(rows, columns=["Title level", "Postings stating experience", "Median years asked", "Ask for 5+ years"]).to_markdown(index=False)
+   + "\n\nJunior titles rest on very few postings, but the gradient from mid to senior is clear, so the seniority variable captures real differences in what employers ask for.")
+```
+
+**3. Are the predictors too correlated to separate?** The largest variance inflation factor is `{python} f"{res['robustness']['collinearity']['max_vif']:.1f}"`, well below the usual warning levels of 5-10, so the coefficients are not distorted by multicollinearity overall. The one pair that travels together is Python and Tableau: `{python} f"{res['robustness']['collinearity']['share_tableau_with_python']:.0%}"` of postings that mention Tableau also mention Python. This is why the text reports their joint test alongside the individual estimates.
+
+**4. Does a flexible model find something the linear one misses?** The random forest in the evaluation above predicts only slightly better, so the linear specification does not leave large non-linear effects on the table.
+
+## Caveats
+
+- **Association, not causation.** A posting that mentions Python is a different job, not the same job with Python added; the estimates describe what employers advertise, not what learning a skill will earn any one person.
+- **Small sample and many comparisons.** With `{python} res["n"]` postings and `{python} len(coefs)` estimated effects, about one "significant" result could appear by chance at the 5% level. The Python and Tableau premiums are individually close to the 95% threshold (and Python's crosses it in the re-weighted check), so they are best read together, where the evidence is strong; the seniority, Northeast and Excel effects are robust to every check.
+- **Selection.** Only postings that disclose pay are modelled, and disclosure varies by state (see the [Market Baseline](market_baseline.qmd)); the re-weighting check above suggests this does not change the main conclusions, but it cannot rule out differences on factors the data do not record.
+- **Measurement.** Seniority comes from title keywords and skills from the provider's extracted tags, both of which miss some cases.
+
+The [Recommendations](recommendations.qmd) page turns these results, together with the market baseline and skill-gap analysis, into advice for job seekers.

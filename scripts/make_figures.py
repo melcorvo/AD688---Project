@@ -55,7 +55,7 @@ def subtitle(text: str) -> str:
     return f"<span style='font-size:13px;color:{INK_2}'>{text}</span>"
 
 
-def finish(fig: go.Figure, name: str, title: str, sub: str, height: int) -> None:
+def finish(fig: go.Figure, name: str, title: str, sub: str, height: int, verbose: bool = True) -> None:
     """Apply the template and save PNG + JSON. The data source goes in the
     Quarto figure caption, so charts carry no footer text."""
     has_legend = sum(1 for t in fig.data if t.showlegend is not False) >= 2
@@ -65,7 +65,8 @@ def finish(fig: go.Figure, name: str, title: str, sub: str, height: int) -> None
     C.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     fig.write_json(C.FIGURES_DIR / f"{name}.json")
     fig.write_image(C.FIGURES_DIR / f"{name}.png", width=900, height=height, scale=2)
-    print(f"  figures/{name}.png + .json")
+    if verbose:
+        print(f"  figures/{name}.png + .json")
 
 
 def hbar(counts: pd.Series, name: str, title: str, sub: str, label_fmt="{:,}",

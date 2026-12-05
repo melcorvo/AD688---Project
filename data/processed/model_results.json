@@ -1,0 +1,288 @@
+{
+  "n": 230,
+  "n_parameters": 21,
+  "r2": 0.44101689282508094,
+  "adj_r2": 0.387525686396859,
+  "f_pvalue": 2.3210663798601897e-23,
+  "reference": {
+    "seniority": "Mid/unspecified",
+    "role": "Business Analyst",
+    "work": "Onsite",
+    "region": "South",
+    "skills": "not mentioned"
+  },
+  "pooled_roles": [
+    "Business Intelligence Analyst",
+    "Process & Requirements Analyst",
+    "Product Analyst"
+  ],
+  "levels": {
+    "seniority": {
+      "Mid/unspecified": 121,
+      "Senior/Lead": 94,
+      "Junior/Associate": 15
+    },
+    "role": {
+      "Business Analyst": 78,
+      "Data Analyst": 69,
+      "Systems Analyst": 34,
+      "Business Systems Analyst": 30,
+      "Other specialised analyst": 19
+    },
+    "work": {
+      "Not stated": 88,
+      "Hybrid": 73,
+      "Remote": 44,
+      "Onsite": 25
+    },
+    "region": {
+      "South": 84,
+      "Northeast": 51,
+      "West": 37,
+      "Not stated": 34,
+      "Midwest": 24
+    }
+  },
+  "skill_shares": {
+    "SQL": 0.44782608695652176,
+    "Python": 0.24782608695652175,
+    "Microsoft Excel": 0.22608695652173913,
+    "Tableau": 0.1782608695652174,
+    "Power BI": 0.1565217391304348,
+    "Business Requirements": 0.2,
+    "Business Analysis": 0.13478260869565217
+  },
+  "reference_profile_salary": 92161.35517654252,
+  "cv": {
+    "Full model (OLS)": {
+      "mae": 24880.6134,
+      "r2_log": 0.2903
+    },
+    "Median salary (no model)": {
+      "mae": 30304.322,
+      "r2_log": -0.0425
+    },
+    "Random forest (same predictors)": {
+      "mae": 23171.8597,
+      "r2_log": 0.344
+    },
+    "Seniority only (OLS)": {
+      "mae": 24827.8742,
+      "r2_log": 0.2626
+    }
+  },
+  "scenarios": [
+    {
+      "profile": "Junior Business Analyst, SQL",
+      "salary": 67320.11171910515,
+      "ci_low": 54706.694433834964,
+      "ci_high": 82841.73424797259
+    },
+    {
+      "profile": "Mid-level Business Analyst, SQL",
+      "salary": 91152.97241820215,
+      "ci_low": 77054.55061812884,
+      "ci_high": 107830.93683656721
+    },
+    {
+      "profile": "Mid-level Business Analyst, SQL + Python + Tableau",
+      "salary": 116254.45111892786,
+      "ci_low": 94422.80083018809,
+      "ci_high": 143133.83299515778
+    },
+    {
+      "profile": "Mid-level Business Analyst, SQL + Python + Tableau, Northeast",
+      "salary": 133352.0111855909,
+      "ci_low": 107506.50065057332,
+      "ci_high": 165411.01030756254
+    },
+    {
+      "profile": "Senior Business Analyst, SQL + Python + Tableau",
+      "salary": 154638.76052263417,
+      "ci_low": 124050.386978248,
+      "ci_high": 192769.62239682273
+    }
+  ],
+  "formula": "log_salary ~ C(seniority, Treatment('Mid/unspecified')) + C(role, Treatment('Business Analyst')) + C(work, Treatment('Onsite')) + C(region, Treatment('South')) + skill_sql + skill_python + skill_excel + skill_tableau + skill_powerbi + skill_requirements + skill_business_analysis",
+  "robustness": {
+    "selection": {
+      "profile_disclosed": {
+        "postings": 230,
+        "Senior/Lead titles": 0.40869565217391307,
+        "Junior/Associate titles": 0.06521739130434782,
+        "Business Analyst role": 0.3391304347826087,
+        "Data Analyst role": 0.3,
+        "Northeast": 0.2217391304347826,
+        "South": 0.3652173913043478,
+        "West": 0.1608695652173913,
+        "Work arrangement stated": 0.6173913043478261,
+        "Mentions SQL": 0.44782608695652176,
+        "Mentions Python": 0.24782608695652175,
+        "Mentions Tableau": 0.1782608695652174
+      },
+      "profile_not_disclosed": {
+        "postings": 366,
+        "Senior/Lead titles": 0.40437158469945356,
+        "Junior/Associate titles": 0.060109289617486336,
+        "Business Analyst role": 0.2923497267759563,
+        "Data Analyst role": 0.23770491803278687,
+        "Northeast": 0.1912568306010929,
+        "South": 0.40437158469945356,
+        "West": 0.16939890710382513,
+        "Work arrangement stated": 0.42896174863387976,
+        "Mentions SQL": 0.36065573770491804,
+        "Mentions Python": 0.1830601092896175,
+        "Mentions Tableau": 0.12295081967213115
+      },
+      "disclosure_rate_by_region": {
+        "Midwest": 0.282,
+        "Northeast": 0.421,
+        "Not stated": 0.576,
+        "South": 0.362,
+        "West": 0.374
+      },
+      "logit_significant_predictors": {
+        "Region | Not stated": 0.006810554210745363
+      },
+      "logit_pseudo_r2": 0.0662260109007502,
+      "ipw_weight_max": 2.917675709172738,
+      "effects_ols": {
+        "Seniority | Junior/Associate": {
+          "pct": -0.26146004970363246,
+          "ci_low": -0.3534819685686166,
+          "ci_high": -0.15634022306205386
+        },
+        "Seniority | Senior/Lead": {
+          "pct": 0.3301749656401478,
+          "ci_low": 0.22851901431476596,
+          "ci_high": 0.44024261618992644
+        },
+        "Role | Business Systems Analyst": {
+          "pct": 0.0925505098265107,
+          "ci_low": -0.032510185095779964,
+          "ci_high": 0.23377693298026037
+        },
+        "Region | Northeast": {
+          "pct": 0.14707015432185155,
+          "ci_low": 0.04736717910320065,
+          "ci_high": 0.25626424542210025
+        },
+        "Skill mentioned | SQL": {
+          "pct": -0.010941492303456868,
+          "ci_low": -0.09133082932628767,
+          "ci_high": 0.07655983411610778
+        },
+        "Skill mentioned | Python": {
+          "pct": 0.13997779285914147,
+          "ci_low": 0.009886066854628561,
+          "ci_high": 0.2868277035047635
+        },
+        "Skill mentioned | Microsoft Excel": {
+          "pct": -0.12226058177029986,
+          "ci_low": -0.19219597214024453,
+          "ci_high": -0.04627055604633867
+        },
+        "Skill mentioned | Tableau": {
+          "pct": 0.11877399663694721,
+          "ci_low": 0.003469899448464542,
+          "ci_high": 0.24732715574124642
+        }
+      },
+      "effects_ipw": {
+        "Seniority | Junior/Associate": {
+          "pct": -0.2463332429716033,
+          "ci_low": -0.34227949341329245,
+          "ci_high": -0.13639064775788778
+        },
+        "Seniority | Senior/Lead": {
+          "pct": 0.3070497722044341,
+          "ci_low": 0.20016335373971672,
+          "ci_high": 0.42345548353592233
+        },
+        "Role | Business Systems Analyst": {
+          "pct": 0.07553468065419122,
+          "ci_low": -0.0587101085631454,
+          "ci_high": 0.22892518002517392
+        },
+        "Region | Northeast": {
+          "pct": 0.15729412439560653,
+          "ci_low": 0.05240702299492228,
+          "ci_high": 0.27263469465373924
+        },
+        "Skill mentioned | SQL": {
+          "pct": -0.012091609121008373,
+          "ci_low": -0.09713182427376821,
+          "ci_high": 0.08095845551770853
+        },
+        "Skill mentioned | Python": {
+          "pct": 0.13243362468940112,
+          "ci_low": -0.022293349014199104,
+          "ci_high": 0.311646916827407
+        },
+        "Skill mentioned | Microsoft Excel": {
+          "pct": -0.10585221819614299,
+          "ci_low": -0.18291335685550714,
+          "ci_high": -0.02152328346973731
+        },
+        "Skill mentioned | Tableau": {
+          "pct": 0.15423066104625183,
+          "ci_low": 0.021358803800256787,
+          "ci_high": 0.30438824626787087
+        }
+      }
+    },
+    "seniority_validation": {
+      "Junior/Associate": {
+        "postings": 7,
+        "median_years": 0.0,
+        "mean_years": 0.5714285714285714,
+        "share_5plus": 0.0
+      },
+      "Mid/unspecified": {
+        "postings": 85,
+        "median_years": 3.0,
+        "mean_years": 3.6470588235294117,
+        "share_5plus": 0.3176470588235294
+      },
+      "Senior/Lead": {
+        "postings": 99,
+        "median_years": 5.0,
+        "mean_years": 5.3232323232323235,
+        "share_5plus": 0.5555555555555556
+      }
+    },
+    "collinearity": {
+      "vif": {
+        "Work arrangement | Not stated": 3.172275277712698,
+        "Work arrangement | Hybrid": 2.8892842285916918,
+        "Work arrangement | Remote": 2.6434744713192493,
+        "Role | Data Analyst": 2.390702309732032,
+        "Skill mentioned | Python": 1.9513140085086829,
+        "Role | Systems Analyst": 1.8150525293732367,
+        "Skill mentioned | SQL": 1.6928259824787175,
+        "Skill mentioned | Tableau": 1.665748754207325,
+        "Role | Business Systems Analyst": 1.61271335887667,
+        "Skill mentioned | Business Analysis": 1.562537272820507,
+        "Region | Not stated": 1.503903235548178,
+        "Skill mentioned | Power BI": 1.4620107900879338,
+        "Region | West": 1.4249963933465657,
+        "Role | Other specialised analyst": 1.3880927266692378,
+        "Skill mentioned | Business Requirements": 1.3677411498765775,
+        "Region | Northeast": 1.3357448458046028,
+        "Region | Midwest": 1.2987610144543278,
+        "Seniority | Junior/Associate": 1.2181756224396523,
+        "Seniority | Senior/Lead": 1.1786299953367807,
+        "Skill mentioned | Microsoft Excel": 1.1288197812668648
+      },
+      "max_vif": 3.172275277712698,
+      "corr_python_tableau": 0.44306167715993755,
+      "share_both_python_tableau": 0.11739130434782609,
+      "share_tableau_with_python": 0.6585365853658537
+    },
+    "joint_python_tableau": {
+      "p_value": 0.0014984635520799705,
+      "statistic": 13.006629988879306,
+      "combined_pct": 0.2753775113943877
+    }
+  }
+}

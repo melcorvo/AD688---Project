@@ -1,0 +1,441 @@
+{
+  "categories": [
+    {
+      "category": "Pay",
+      "pillar": "Attractiveness",
+      "metrics": [
+        "pay_adjusted_median"
+      ],
+      "default_weight": 20
+    },
+    {
+      "category": "Growth",
+      "pillar": "Attractiveness",
+      "metrics": [
+        "bls_growth_pct",
+        "senior_pay_step"
+      ],
+      "default_weight": 10
+    },
+    {
+      "category": "Benefits & flexibility",
+      "pillar": "Attractiveness",
+      "metrics": [
+        "benefit_types_mean",
+        "remote_hybrid_share"
+      ],
+      "default_weight": 10
+    },
+    {
+      "category": "Location flexibility",
+      "pillar": "Attractiveness",
+      "metrics": [
+        "state_diversity"
+      ],
+      "default_weight": 10
+    },
+    {
+      "category": "Access",
+      "pillar": "Attainability",
+      "metrics": [
+        "openings",
+        "employer_diversity",
+        "non_senior_share",
+        "up_to_4_years_share"
+      ],
+      "default_weight": 25
+    },
+    {
+      "category": "Skill fit",
+      "pillar": "Attainability",
+      "metrics": [
+        "skill_fit"
+      ],
+      "default_weight": 25
+    }
+  ],
+  "weight_sets": {
+    "Default (graduate view)": {
+      "Pay": 20,
+      "Growth": 10,
+      "Benefits & flexibility": 10,
+      "Location flexibility": 10,
+      "Access": 25,
+      "Skill fit": 25
+    },
+    "Equal weights": {
+      "Pay": 16.666666666666668,
+      "Growth": 16.666666666666668,
+      "Benefits & flexibility": 16.666666666666668,
+      "Location flexibility": 16.666666666666668,
+      "Access": 16.666666666666668,
+      "Skill fit": 16.666666666666668
+    },
+    "Pay first": {
+      "Pay": 35,
+      "Growth": 15,
+      "Benefits & flexibility": 10,
+      "Location flexibility": 5,
+      "Access": 20,
+      "Skill fit": 15
+    },
+    "Access first": {
+      "Pay": 10,
+      "Growth": 5,
+      "Benefits & flexibility": 5,
+      "Location flexibility": 5,
+      "Access": 40,
+      "Skill fit": 35
+    },
+    "Market only (no skill fit)": {
+      "Pay": 25,
+      "Growth": 15,
+      "Benefits & flexibility": 15,
+      "Location flexibility": 15,
+      "Access": 30,
+      "Skill fit": 0
+    }
+  },
+  "paths": {
+    "Business Analyst": "Business Analyst",
+    "Business Systems Analyst": "Business Systems Analyst",
+    "Data Analyst": "Data Analyst",
+    "Systems Analyst": "Systems / IT Analyst",
+    "Business Intelligence Analyst": "Specialised analyst",
+    "Product Analyst": "Specialised analyst",
+    "Process & Requirements Analyst": "Specialised analyst"
+  },
+  "bls_occupation_of_role": {
+    "Business Analyst": "Management analysts",
+    "Process & Requirements Analyst": "Management analysts",
+    "Business Systems Analyst": "Computer systems analysts",
+    "Systems Analyst": "Computer systems analysts",
+    "Data Analyst": "Data scientists",
+    "Business Intelligence Analyst": "Data scientists",
+    "Product Analyst": "Data scientists"
+  },
+  "shrinkage_k": 10,
+  "n_bootstrap": 1000,
+  "benefit_length": {
+    "slope_per_log_length": 0.9707573765288916,
+    "corr": 0.44098091617211904
+  },
+  "goalposts": {
+    "pay_adjusted_median": [
+      77295.15502439823,
+      141824.93521402698
+    ],
+    "bls_growth_pct": [
+      0.0,
+      35.0
+    ],
+    "senior_pay_step": [
+      1.0,
+      1.6
+    ],
+    "benefit_types_mean": [
+      0.0,
+      4.0
+    ],
+    "remote_hybrid_share": [
+      0.0,
+      1.0
+    ],
+    "state_diversity": [
+      0.0,
+      1.0
+    ],
+    "openings": [
+      0.0,
+      185.0
+    ],
+    "employer_diversity": [
+      0.0,
+      1.0
+    ],
+    "non_senior_share": [
+      0.0,
+      1.0
+    ],
+    "up_to_4_years_share": [
+      0.0,
+      1.0
+    ],
+    "skill_fit": [
+      0.2,
+      1.0
+    ]
+  },
+  "category_scores": {
+    "Melany": {
+      "Business Analyst": {
+        "Pay": 23.2,
+        "Growth": 41.6,
+        "Benefits & flexibility": 58.2,
+        "Location flexibility": 94.4,
+        "Access": 81.8,
+        "Skill fit": 61.2
+      },
+      "Business Systems Analyst": {
+        "Pay": 34.8,
+        "Growth": 35.9,
+        "Benefits & flexibility": 64.1,
+        "Location flexibility": 93.2,
+        "Access": 57.3,
+        "Skill fit": 55.3
+      },
+      "Data Analyst": {
+        "Pay": 37.5,
+        "Growth": 91.4,
+        "Benefits & flexibility": 61.9,
+        "Location flexibility": 92.4,
+        "Access": 75.4,
+        "Skill fit": 60.7
+      },
+      "Specialised analyst": {
+        "Pay": 49.9,
+        "Growth": 51.3,
+        "Benefits & flexibility": 56.2,
+        "Location flexibility": 93.1,
+        "Access": 61.0,
+        "Skill fit": 60.8
+      },
+      "Systems / IT Analyst": {
+        "Pay": 43.0,
+        "Growth": 51.2,
+        "Benefits & flexibility": 52.2,
+        "Location flexibility": 91.2,
+        "Access": 70.6,
+        "Skill fit": 62.3
+      }
+    },
+    "Ani": {
+      "Business Analyst": {
+        "Pay": 23.2,
+        "Growth": 41.6,
+        "Benefits & flexibility": 58.2,
+        "Location flexibility": 94.4,
+        "Access": 81.8,
+        "Skill fit": 60.2
+      },
+      "Business Systems Analyst": {
+        "Pay": 34.8,
+        "Growth": 35.9,
+        "Benefits & flexibility": 64.1,
+        "Location flexibility": 93.2,
+        "Access": 57.3,
+        "Skill fit": 55.3
+      },
+      "Data Analyst": {
+        "Pay": 37.5,
+        "Growth": 91.4,
+        "Benefits & flexibility": 61.9,
+        "Location flexibility": 92.4,
+        "Access": 75.4,
+        "Skill fit": 59.2
+      },
+      "Specialised analyst": {
+        "Pay": 49.9,
+        "Growth": 51.3,
+        "Benefits & flexibility": 56.2,
+        "Location flexibility": 93.1,
+        "Access": 61.0,
+        "Skill fit": 61.1
+      },
+      "Systems / IT Analyst": {
+        "Pay": 43.0,
+        "Growth": 51.2,
+        "Benefits & flexibility": 52.2,
+        "Location flexibility": 91.2,
+        "Access": 70.6,
+        "Skill fit": 58.7
+      }
+    }
+  },
+  "totals": {
+    "Melany": {
+      "Business Analyst": 59.8,
+      "Business Systems Analyst": 54.4,
+      "Data Analyst": 66.1,
+      "Specialised analyst": 60.5,
+      "Systems / IT Analyst": 61.3
+    },
+    "Ani": {
+      "Business Analyst": 59.6,
+      "Business Systems Analyst": 54.4,
+      "Data Analyst": 65.7,
+      "Specialised analyst": 60.6,
+      "Systems / IT Analyst": 60.4
+    }
+  },
+  "sensitivity": {
+    "Melany": {
+      "Default (graduate view)": {
+        "Data Analyst": 66.1,
+        "Systems / IT Analyst": 61.3,
+        "Specialised analyst": 60.5,
+        "Business Analyst": 59.8,
+        "Business Systems Analyst": 54.4
+      },
+      "Equal weights": {
+        "Data Analyst": 69.9,
+        "Specialised analyst": 62.1,
+        "Systems / IT Analyst": 61.8,
+        "Business Analyst": 60.1,
+        "Business Systems Analyst": 56.8
+      },
+      "Pay first": {
+        "Data Analyst": 61.8,
+        "Specialised analyst": 56.8,
+        "Systems / IT Analyst": 56.0,
+        "Business Analyst": 50.4,
+        "Business Systems Analyst": 48.4
+      },
+      "Access first": {
+        "Data Analyst": 67.4,
+        "Business Analyst": 66.2,
+        "Systems / IT Analyst": 64.1,
+        "Specialised analyst": 60.7,
+        "Business Systems Analyst": 55.4
+      },
+      "Market only (no skill fit)": {
+        "Data Analyst": 68.8,
+        "Systems / IT Analyst": 61.1,
+        "Specialised analyst": 60.9,
+        "Business Analyst": 59.5,
+        "Business Systems Analyst": 54.9
+      },
+      "Default weights, min-max scaling": {
+        "Data Analyst": 68.2,
+        "Specialised analyst": 65.4,
+        "Systems / IT Analyst": 63.9,
+        "Business Analyst": 60.4,
+        "Business Systems Analyst": 27.2
+      },
+      "Default weights, growth without BLS": {
+        "Data Analyst": 65.2,
+        "Systems / IT Analyst": 64.1,
+        "Business Analyst": 61.1,
+        "Specialised analyst": 58.4,
+        "Business Systems Analyst": 55.7
+      }
+    },
+    "Ani": {
+      "Default (graduate view)": {
+        "Data Analyst": 65.7,
+        "Specialised analyst": 60.6,
+        "Systems / IT Analyst": 60.4,
+        "Business Analyst": 59.6,
+        "Business Systems Analyst": 54.4
+      },
+      "Equal weights": {
+        "Data Analyst": 69.6,
+        "Specialised analyst": 62.1,
+        "Systems / IT Analyst": 61.1,
+        "Business Analyst": 59.9,
+        "Business Systems Analyst": 56.8
+      },
+      "Pay first": {
+        "Data Analyst": 61.6,
+        "Specialised analyst": 56.8,
+        "Systems / IT Analyst": 55.4,
+        "Business Analyst": 50.3,
+        "Business Systems Analyst": 48.4
+      },
+      "Access first": {
+        "Data Analyst": 66.9,
+        "Business Analyst": 65.8,
+        "Systems / IT Analyst": 62.8,
+        "Specialised analyst": 60.8,
+        "Business Systems Analyst": 55.4
+      },
+      "Market only (no skill fit)": {
+        "Data Analyst": 68.8,
+        "Systems / IT Analyst": 61.1,
+        "Specialised analyst": 60.9,
+        "Business Analyst": 59.5,
+        "Business Systems Analyst": 54.9
+      },
+      "Default weights, min-max scaling": {
+        "Specialised analyst": 70.8,
+        "Data Analyst": 66.0,
+        "Business Analyst": 60.6,
+        "Systems / IT Analyst": 53.3,
+        "Business Systems Analyst": 27.2
+      },
+      "Default weights, growth without BLS": {
+        "Data Analyst": 64.9,
+        "Systems / IT Analyst": 63.2,
+        "Business Analyst": 60.9,
+        "Specialised analyst": 58.5,
+        "Business Systems Analyst": 55.7
+      }
+    }
+  },
+  "bootstrap": {
+    "Melany": {
+      "Business Analyst": {
+        "p_first": 0.001,
+        "median_rank": 4.0,
+        "score_p05": 57.96229375605698,
+        "score_p95": 61.30677456784175
+      },
+      "Business Systems Analyst": {
+        "p_first": 0.0,
+        "median_rank": 5.0,
+        "score_p05": 52.631833018105056,
+        "score_p95": 56.17123094157486
+      },
+      "Data Analyst": {
+        "p_first": 0.709,
+        "median_rank": 1.0,
+        "score_p05": 63.681883924236935,
+        "score_p95": 71.06631000611672
+      },
+      "Specialised analyst": {
+        "p_first": 0.276,
+        "median_rank": 2.0,
+        "score_p05": 54.78587259403633,
+        "score_p95": 71.44903636633983
+      },
+      "Systems / IT Analyst": {
+        "p_first": 0.014,
+        "median_rank": 3.0,
+        "score_p05": 58.24344675156354,
+        "score_p95": 64.20438486358297
+      }
+    },
+    "Ani": {
+      "Business Analyst": {
+        "p_first": 0.001,
+        "median_rank": 4.0,
+        "score_p05": 57.72791110018242,
+        "score_p95": 61.057359245261104
+      },
+      "Business Systems Analyst": {
+        "p_first": 0.0,
+        "median_rank": 5.0,
+        "score_p05": 52.62910939083827,
+        "score_p95": 56.11759023620806
+      },
+      "Data Analyst": {
+        "p_first": 0.688,
+        "median_rank": 1.0,
+        "score_p05": 63.259691638316625,
+        "score_p95": 70.73769471682563
+      },
+      "Specialised analyst": {
+        "p_first": 0.304,
+        "median_rank": 2.0,
+        "score_p05": 54.91792177388937,
+        "score_p95": 71.37082326454866
+      },
+      "Systems / IT Analyst": {
+        "p_first": 0.007,
+        "median_rank": 3.0,
+        "score_p05": 57.3854597302907,
+        "score_p95": 63.16760217487662
+      }
+    }
+  }
+}

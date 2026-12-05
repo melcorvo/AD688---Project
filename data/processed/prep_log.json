@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-03T04:19:30+00:00",
+  "generated_at_utc": "2026-12-04T23:58:16+00:00",
   "source": {
     "type": "jobs2026",
     "name": "MET Career Compass course dataset",
@@ -175,6 +175,7 @@
       "posting": 493,
       "employer": 103
     },
+    "description_share": 0.98,
     "soc_check": {
       "business_analyst_coded_management_analysts": 0.838,
       "business_analyst_n": 185,

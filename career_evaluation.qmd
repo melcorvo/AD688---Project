@@ -1,6 +1,5 @@
 ---
 title: "Career Evaluation"
-jupyter: ad688-project
 ---
 
 ## Career Evaluation Criteria
@@ -39,3 +38,147 @@ scorecard.round(2)
 ## Career Recommendations
 
 Based on our results, Business Systems Analyst is the most attractive role because of its salary and market demand. Business Analyst and Data Analyst appear more attainable based on their lower experience requirements. However, students should also consider how their skills match each role. We recommend focusing on improving SQL and Business Requirements skills since they are highly requested by employers.
+## Multi-Criteria Career Scorecard
+
+```{python}
+#| label: msc-setup
+#| echo: false
+import json
+from pathlib import Path
+
+import plotly.io as pio
+from IPython.display import Markdown, display
+
+sc = json.loads(Path("data/processed/career_scorecard.json").read_text())
+raw = pd.read_csv("data/processed/career_scorecard.csv").set_index("path")
+persons = list(sc["totals"])
+
+def md(text):
+    display(Markdown(text))
+
+def show(name):
+    pio.read_json(Path("figures") / f"{name}.json").show(config={"displayModeBar": False, "responsive": True})
+```
+
+The first scorecard above is a useful first pass, but it has three limits: raw median salaries mix the effect of the role with the effect of seniority (two thirds of salaried Business Systems Analyst postings are senior titles), most postings do not state an experience requirement, and it does not use our own skill ratings. The scorecard below keeps the same **attractive / attainable** framing and extends it to six categories, scored separately for each of us.
+
+**Career paths.** The seven roles are grouped into five paths. Business Intelligence, Product and Process & Requirements Analyst have too few postings to be scored on their own, so they form one *Specialised analyst* path, as in the [salary model](final_analytics.qmd).
+
+```{python}
+#| label: msc-method
+#| echo: false
+why = {
+    "Pay": "Seniority-adjusted median advertised salary: each salary is converted to its mid-level equivalent with the seniority effect from the salary model, so roles are compared like for like",
+    "Growth": "Projected 2025-35 employment growth of the matching BLS occupation (Management analysts +10%, Computer systems analysts +8%, Data scientists +35%) and the pay step from mid-level to senior titles within the path",
+    "Benefits & flexibility": "Average number of six benefit types mentioned in the job text (health, retirement, bonus, paid time off, learning, equity), adjusted for text length because longer ads mention more perks, and the share of remote or hybrid postings",
+    "Location flexibility": "How widely postings are spread across states (Simpson diversity): a path concentrated in a few states limits where one can live",
+    "Access": "Number of openings, diversity of employers, share of non-senior titles and share of postings asking for at most four years of experience",
+    "Skill fit": "Personal: how well each member's self-ratings cover the seven rated skills, weighted by how often that path's postings ask for each skill",
+}
+rows = [(c["category"], c["pillar"], f"{c['default_weight']:.0f}%", why[c["category"]]) for c in sc["categories"]]
+md(pd.DataFrame(rows, columns=["Category", "Pillar", "Weight", "What it measures"]).to_markdown(index=False))
+```
+
+Growth projections come from the BLS Occupational Outlook Handbook [@bls2026; @blscsa2026; @blsds2026]; roles are matched to BLS occupations through their O\*NET/SOC codes.
+
+**Weights.** Attractiveness and attainability each carry half of the score, because for a new graduate getting a job matters as much as how good it is. Within attainability, access and personal skill fit share the weight equally; within attractiveness, pay carries the most. These are value judgements, so the ranking is tested below with five other weightings and scalings.
+
+**Scaling and small samples.** Each measure is scored from 0 to 100 against fixed goalposts (the approach of the UN Human Development Index): 0-1 for shares, 0-35% for projected growth, 1.0-1.6 for the senior pay step, the 10th-90th percentile of all postings for pay and benefits. Fixed goalposts keep small differences small; ranking paths simply from worst (0) to best (100) would turn a gap of a few percentage points into a 100-point difference. Shares from small groups are pulled toward the pathway-wide value in proportion to their size, and diversity uses the unbiased Simpson index, so paths with few postings are not ranked on noise.
+
+### Results
+
+```{python}
+#| label: fig-msc-melany
+#| echo: false
+#| fig-cap: "Career path scorecard for Melany: points from attractiveness and attainability under the default weights."
+show("scorecard_melany")
+```
+
+```{python}
+#| label: fig-msc-ani
+#| echo: false
+#| fig-cap: "Career path scorecard for Ani: the same market categories, with skill fit based on Ani's own ratings."
+show("scorecard_ani")
+```
+
+```{python}
+#| label: fig-msc-categories
+#| echo: false
+#| fig-cap: "Category scores (0-100) by career path. Skill fit is shown for each team member."
+show("scorecard_categories")
+```
+
+```{python}
+#| label: msc-raw
+#| echo: false
+t = pd.DataFrame({
+    "Postings": raw["postings"].astype(int),
+    "Pay (mid-level equivalent)": raw["pay_adjusted_median"].map(lambda v: f"${v:,.0f}"),
+    "BLS growth 2025-35": raw["bls_growth_pct"].map(lambda v: f"+{v:.0f}%"),
+    "Senior pay step": raw["senior_pay_step"].map(lambda v: f"+{v - 1:.0%}"),
+    "Benefit types mentioned": raw["benefit_types_mean"].map("{:.1f}".format),
+    "Remote or hybrid": raw["remote_hybrid_share"].map("{:.0%}".format),
+    "Non-senior titles": raw["non_senior_share"].map("{:.0%}".format),
+    "Asks for 4 years or less": raw["up_to_4_years_share"].map("{:.0%}".format),
+}).loc[pd.Series(sc["totals"][persons[0]]).sort_values(ascending=False).index]
+md("The underlying measures, in their original units:\n\n" + t.rename_axis("Career path").to_markdown())
+```
+
+```{python}
+#| label: msc-text
+#| echo: false
+tot = {p: pd.Series(sc["totals"][p]).sort_values(ascending=False) for p in persons}
+lead = tot[persons[0]].index[0]
+second = {p: tot[p].index[1] for p in persons}
+last = tot[persons[0]].index[-1]
+cs = sc["category_scores"][persons[0]]
+md(f"""
+**{lead}** ranks first for both of us ({', '.join(f'{p} {tot[p].iloc[0]:.0f}' for p in persons)} out of 100). It combines the strongest growth outlook (BLS projects +35% for data scientists, the SOC occupation that data analyst titles map to), the highest share of postings open to candidates with four years of experience or less ({raw.loc[lead, 'up_to_4_years_share']:.0%}), and good benefits and flexibility; its weakest category is pay at a given seniority level. The next three paths are close together: {', '.join(f'{k} {v:.0f}' for k, v in tot[persons[0]].iloc[1:4].items())} for {persons[0]}, a spread smaller than the uncertainty below. **{last}** ranks last: it has the fewest entry-friendly postings (only {raw.loc[last, 'non_senior_share']:.0%} are non-senior titles) and the weakest growth outlook. This differs from the first-pass scorecard, which ranked it most attractive on raw median salary, a gap that largely reflects its senior-heavy postings.
+
+**Business Analyst**, the core role of our pathway, offers the best access ({cs['Business Analyst']['Access']:.0f}/100: the most openings and the most junior-friendly titles) but the lowest pay at a given level, which makes it the most realistic entry point rather than the best destination.
+
+Our skill fit is almost the same for every path ({min(min(sc['category_scores'][p][k]['Skill fit'] for k in tot[p].index) for p in persons):.0f}-{max(max(sc['category_scores'][p][k]['Skill fit'] for k in tot[p].index) for p in persons):.0f}/100), because our two skill profiles are similar and all paths ask for the same core skills, SQL first. Our personal rankings therefore differ only in the middle of the table (second place: {', '.join(f'{p} - {second[p]}' for p in persons)}). Improving SQL raises our fit for every path at once.
+""")
+```
+
+### How robust is the ranking?
+
+```{python}
+#| label: msc-sensitivity
+#| echo: false
+names = list(sc["sensitivity"][persons[0]])
+rows = []
+for name in names:
+    row = {"Weighting / method": name}
+    for p in persons:
+        order = list(sc["sensitivity"][p][name])
+        row[f"{p}: first"] = order[0]
+        row[f"{p}: second"] = order[1]
+    rows.append(row)
+md(": Ranking under alternative weights and methods {#tbl-msc-sensitivity}\n\n" + pd.DataFrame(rows).to_markdown(index=False))
+```
+
+```{python}
+#| label: msc-bootstrap
+#| echo: false
+bt = []
+for p in persons:
+    for path, v in sc["bootstrap"][p].items():
+        bt.append({"Member": p, "Career path": path, "Ranked first in": f"{v['p_first']:.0%} of resamples",
+                   "Typical rank": f"{v['median_rank']:.0f}", "Score, 90% range": f"{v['score_p05']:.0f}-{v['score_p95']:.0f}"})
+bt = pd.DataFrame(bt).sort_values(["Member", "Typical rank"])
+md(f": Bootstrap: {sc['n_bootstrap']:,} resamples of postings within each path {{#tbl-msc-bootstrap}}\n\n" + bt.to_markdown(index=False))
+```
+
+```{python}
+#| label: msc-robust-text
+#| echo: false
+wins = {p: sum(next(iter(v)) == lead for v in sc["sensitivity"][p].values()) for p in persons}
+nb = {p: sc["sensitivity"][p]["Default weights, growth without BLS"] for p in persons}
+pf = {p: sc["bootstrap"][p][lead]["p_first"] for p in persons}
+md(f"""
+{lead} stays first under {', '.join(f'{wins[p]} of {len(names)} alternatives for {p}' for p in persons)}, including when growth is measured from the posting data alone without the BLS projection, where its lead narrows to {', '.join(f'{list(nb[p].values())[0] - list(nb[p].values())[1]:.1f} points for {p}' for p in persons)}. In the bootstrap it ranks first in {', '.join(f'{pf[p]:.0%} of resamples for {p}' for p in persons)}; the only path that also takes first place is the small Specialised analyst group, whose pay estimate rests on few salaried postings. The conclusion is therefore firm at the top and bottom of the table and open in the middle.
+
+**Limits of the scorecard.** The weights are judgements; mapping roles to BLS occupations is approximate (the data scientist projection likely overstates growth for analyst-level roles, which is why the no-BLS check matters); benefits are measured by mentions in the job text - adjusted for its length, but still dependent on how employers write their ads; and skill fit rests on our own self-ratings of seven skills.
+""")
+```

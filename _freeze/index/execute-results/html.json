@@ -1,0 +1,12 @@
+{
+  "hash": "c005c6c50e88dba66ec068260214d9be",
+  "result": {
+    "engine": "jupyter",
+    "markdown": "---\ntitle: \"Career Analytics 688\"\n---\n\n## Project Overview\n\nThis project explores career opportunities for Business Analysts in the Computer Systems Design and Related Services industry (NAICS 5415).\n\nUsing job posting data, we aim to identify in-demand skills, qualifications, and experience requirements to help students better prepare for careers in this industry.\n\n## Project Objective\n\nIdentify skill gaps and provide data-driven recommendations to improve career readiness.\n\n## Key Findings\n\n::: {#4b9aa8c0 .cell execution_count=1}\n\n::: {.cell-output .cell-output-display .cell-output-markdown execution_count=1}\n\n- **The market:** 596 Business Analysis postings in 2026, a median advertised salary of **$115,500**, concentrated in Virginia and a few other states.\n- **Experience is the main hurdle:** seniority is the strongest pay factor (senior titles advertise about 33% more than mid-level ones), and few postings that state a requirement accept less than two years.\n- **Skills:** SQL is the most requested skill (39% of postings) and our top gap, but it is a baseline requirement; Python (+14%) and Tableau (+12%) are associated with higher pay.\n- **Career paths:** in a six-category scorecard scored for each of us, **Data Analyst** ranks first for both team members, Business Analyst offers the easiest entry, and Business Systems Analyst ranks last for graduates because most of its postings are senior.\n\n:::\n:::\n\n\n## Explore the Project\n\n1. [Introduction](introduction.qmd) - scope, research question and literature\n2. [Data Preparation](data_preparation.qmd) and [Market Baseline](market_baseline.qmd) - where the data come from and what the market looks like\n3. [Skill Gap Analysis](skill_gap_analysis.qmd) and [Career Evaluation](career_evaluation.qmd) - how our skills compare with demand\n4. [Final Analytics](final_analytics.qmd) - what is associated with higher pay\n5. [Recommendations & Limitations](recommendations.qmd) - what a job seeker should do\n\nThe full write-up is available as a [Word report](final_report.docx).\n\n",
+    "supporting": [
+      "index_files/figure-html"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}
